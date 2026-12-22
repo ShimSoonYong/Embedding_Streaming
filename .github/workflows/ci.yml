@@ -25,8 +25,9 @@ jobs:
 
       - name: Create virtual environment & install core dependencies (CPU PyTorch)
         run: |
-          uv venv --python 3.12
-          uv pip install --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu -e .
+          uv venv --clear --python 3.12
+          uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch
+          uv pip install --python .venv/bin/python -e .
 
       - name: Run full unit & modular API test suite
         run: uv run --no-sync python -m unittest discover -s tests -v
