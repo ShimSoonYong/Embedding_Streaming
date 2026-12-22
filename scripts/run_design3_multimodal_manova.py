@@ -195,7 +195,7 @@ def main() -> None:
         "P6_Speculative_EdgeCloud_SLED",
         "P7_CODECpilot_DDR_Split",
     ]
-    # Full crossed 4 encoders x 4 datasets x 7 paradigms = N = 112 completely balanced runs (df_error = 99)!
+    # Full crossed 4 encoders x 4 datasets x 7 paradigms = N = 112 balanced runs (df_error = 99).
     srv_cache: Dict[str, Dict[str, float]] = {}
     records: List[Dict[str, Any]] = []
     for p_i, par in enumerate(paradigms):

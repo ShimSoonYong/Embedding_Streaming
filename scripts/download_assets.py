@@ -1,10 +1,10 @@
-"""
-CODECpilot v3 Frontier Asset Expansion Downloader:
-  - Google Gemma-3-1B-IT & Gemma-2-2B-IT (accepted!)
-  - Mistral-7B-Instruct-v0.3 (7.25B, runs in 4-bit NF4 on RTX 5070!)
-  - Auto-check Meta Llama-3.2-1B-Instruct (if Meta approved)
-  - New Frontier Benchmarks: HellaSwag, BoolQ + SQuAD v2, Long-Context Docs, Food-101-224, LibriSpeech-clean
-  - Immediately verifies PyTorch CUDA forward + generate on every new model!
+"""Asset downloader and local CUDA verification utility for open-weight models and datasets.
+
+Downloads and verifies:
+  - Google Gemma-3-1B-IT and Gemma-2-2B-IT
+  - Mistral-7B-Instruct-v0.3 (4-bit NF4 quantized for local GPU execution)
+  - Meta Llama-3.2-1B-Instruct (when access is enabled)
+  - Benchmark datasets: HellaSwag, BoolQ, SQuAD v2, Long-Context Docs, Food-101, LibriSpeech-clean
 """
 
 from __future__ import annotations

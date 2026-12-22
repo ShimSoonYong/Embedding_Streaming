@@ -1,7 +1,5 @@
-"""
-Upgrade Figure 13 (paper/figures/fig8_long_context_vram.pdf) directly from
-verified Cycle 32 & Cycle 33 real RTX 5070 BF16 measurements spanning
-N = 256 -> 32,768 tokens (93.6x speedup, 11.2x less VRAM at the 8.52 GB cliff).
+"""Generate Figure 13 (paper/figures/fig8_long_context_vram.pdf) from
+RTX 5070 BF16 measurements spanning N = 256 to 32,768 tokens.
 """
 
 from __future__ import annotations

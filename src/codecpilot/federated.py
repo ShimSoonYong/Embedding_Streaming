@@ -1,32 +1,12 @@
-"""
-Encrypted Latent-Space Federated Human-in-the-Loop RL (HITL-RL / Latent DPO).
+"""Encrypted latent-space federated preference learning (Latent DPO).
 
-Core Contribution (Theorem 2 — Key-Invariant Encrypted Latent Preference Learning):
-Suppose K federated clients hold distinct private orthogonal keys Q_1, ..., Q_K in O(d_b).
-For an input prompt x_u, the edge CODEC sends z'_u = Enc(x_u) Q_u to the server GPU.
-The server's O(d_b)-equivariant JEPA predictor f_theta proposes candidate encrypted
-latent responses y'_{u,w} (preferred / thumbs-up) and y'_{u,l} (dispreferred / thumbs-down)
-evaluated locally by the user after decryption on the edge NPU.
-
-In latent space, define the implicit policy log-likelihood energy under Gaussian latent
-transitions as:
-    log pi_theta(y' | z') = - (1 / 2 tau^2) || f_theta(z') - y' ||_2^2 + const
-
-Then the Encrypted Latent DPO objective:
-    L_LDPO(theta; z', y'_w, y'_l) = - log sigma(
-        beta * ( [ -||f_theta(z') - y'_w||^2 + ||f_ref(z') - y'_w||^2 ]
-               - [ -||f_theta(z') - y'_l||^2 + ||f_ref(z') - y'_l||^2 ] )
-    )
-satisfies EXACT KEY INVARIANCE:
-    L_LDPO(theta; z Q_u, y_w Q_u, y_l Q_u) == L_LDPO(theta; z, y_w, y_l)
-    grad_theta L_LDPO(encrypted) == grad_theta L_LDPO(plaintext)
-
-Thus:
-1. Users can send ONLY (thumbs-up / thumbs-down bit + encrypted latent trajectory)
-   OR local equivariant gradient deltas — NEVER plaintext text or secret key Q_u!
-2. Multiple users with different keys collaboratively align the shared server GPU model!
-3. Each user can also retain a tiny local personalization residual adapter in their own
-   Edge NPU decoder for individualized tone/style without polluting the global model.
+Implements a key-invariant Direct Preference Optimization objective in encrypted
+latent space for federated clients holding distinct orthogonal keys ``Q_1, ..., Q_K``
+in ``O(d_b)``. Under Gaussian latent transition energies
+``log pi_theta(y' | z') = -(1 / (2 tau^2)) ||f_theta(z') - y'||_2^2 + const``,
+the Latent DPO loss over encrypted trajectories satisfies key invariance
+(``L_LDPO(theta; z Q_u, y_w Q_u, y_l Q_u) = L_LDPO(theta; z, y_w, y_l)``) and
+matching parameter gradients without transmitting plaintext inputs or secret keys.
 """
 
 from __future__ import annotations
@@ -57,7 +37,7 @@ def encrypted_latent_dpo_loss(
     with torch.no_grad():
         ref_pred = ref_model(z_enc)
 
-    # Squared L2 distances over (L, C, d_b) — strictly invariant to orthogonal Q_u!
+    # Squared L2 distances over (L, C, d_b), invariant to orthogonal Q_u.
     d_pi_w = (pred - y_win_enc).pow(2).mean(dim=(1, 2, 3))
     d_pi_l = (pred - y_lose_enc).pow(2).mean(dim=(1, 2, 3))
     d_ref_w = (ref_pred - y_win_enc).pow(2).mean(dim=(1, 2, 3))
@@ -92,10 +72,9 @@ def run_federated_hitl_experiment(
     seed: int = 42,
 ) -> Dict[str, object]:
     """
-    Simulate K federated clients, each holding a distinct secret orthogonal key Q_k in O(d_b),
-    providing binary thumbs-up/thumbs-down HITL preference pairs in encrypted latent space.
-
-    Also verifies Theorem 2: encrypted LDPO gradients == plaintext LDPO gradients!
+    Simulate K federated clients with distinct secret orthogonal keys Q_k in O(d_b)
+    providing binary preference pairs in encrypted latent space, and verify equality
+    between encrypted and plaintext LDPO gradients.
     """
     torch.manual_seed(seed)
     C, D = base_model.channels, base_model.fiber_dim
@@ -117,7 +96,7 @@ def run_federated_hitl_experiment(
         y_win_plain = base_out + (true_global_shift + client_bias) * F.normalize(z_plain, dim=-1)
         y_lose_plain = base_out - (true_global_shift - client_bias) * F.normalize(z_plain, dim=-1)
 
-        # Encrypt on edge client with Q_k BEFORE sending to server!
+        # Encrypt on the edge client with Q_k prior to server transmission.
         z_enc = torch.matmul(z_plain, q_k)
         y_win_enc = torch.matmul(y_win_plain, q_k)
         y_lose_enc = torch.matmul(y_lose_plain, q_k)
@@ -133,7 +112,7 @@ def run_federated_hitl_experiment(
             }
         )
 
-    # Held-out test clients with BRAND NEW unseen secret keys Q_test
+    # Held-out test clients with unseen secret keys Q_test.
     test_z = torch.randn(48, seq_len, C, D, device=device) * 0.5
     with torch.no_grad():
         test_base = ref_model(test_z)

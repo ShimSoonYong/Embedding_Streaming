@@ -1,21 +1,19 @@
-"""
-CODECpilot v4.1 — High-Fidelity 128x128 Polar-Stiefel Vision CODEC + Client Post-Decoding Detail Refiner
-  - 128x128 RGB partitioned into a 16x16 grid of 8x8 patches (192 dims/patch < 376 Stiefel DoF on St(16, 32)!)
-  - Exact per-concept Polar-Stiefel projection: U_p in sqrt(32)*St(16, 32), SV-CV = 0.0000, I(U_p; L_u U_p R_u) = 0!
-  - Two-Stage Client Decoder (mirrors video codec block decoding + client AI post-processing / VSR):
-      Stage A (Base Patch Decoder): Fast patch-local linear/MLP decoder -> reconstructs each 8x8 patch
-              independently from decrypted INT4/INT2 Stiefel concepts (~25-28 dB, visible quantization & seam artifacts).
-      Stage B (ClientDetailRefiner): Client-resident multi-scale Residual U-Net (~1.54M params, 3.0 ms GPU)
-              trained with L1 + Local-SSIM + Sobel High-Frequency Edge Loss strictly AFTER decryption
-              (0 extra wire bits, 0 server changes) -> eliminates quantization noise & patch seams and restores
-              sharp fur, eyes, and fine textures (>32-36 dB PSNR, SSIM >0.93)!
-  - Cryptographic Data-Processing Verification: Passing Wrong-Key or Stale-Epoch-Key ciphertexts through the
-    EXACT SAME ClientDetailRefiner still yields ~7-8 dB uncorrelated noise (SSIM ~0.05), confirming zero leakage.
+"""128x128 Polar-Stiefel vision codec and client detail refiner evaluation script.
+
+Evaluates a two-stage client vision decoder over 16x16 grids of 8x8 RGB patches
+mapped onto ``sqrt(32) * St(16, 32)``:
+  - Stage A (base patch decoder): reconstructs each 8x8 patch from decrypted
+    INT4/INT2 Stiefel concepts.
+  - Stage B (``ClientDetailRefiner``): client-resident residual U-Net (~1.54M
+    parameters) applied after decryption to suppress quantization and seam
+    artifacts without changing wire bit-rate or server computation.
+  - Verifies that wrong-key and stale-epoch ciphertexts passed through the same
+    refiner remain uncorrelated noise.
 
 Generates:
-  1. paper/figures/fig_app_vision_gallery_p1.pdf (8 images: 4 Pets + 4 Food x 5 cols = 40 panels)
-  2. paper/figures/fig_app_vision_gallery_p2.pdf (8 images: 8 Mini-ImageNet x 5 cols = 40 panels)
-  3. paper/figures/fig_app_qualitative_vision_ablation.pdf (6 images x 6 regimes = 36 panels)
+  1. paper/figures/fig_app_vision_gallery_p1.pdf (8 images: 4 Pets + 4 Food x 5 cols)
+  2. paper/figures/fig_app_vision_gallery_p2.pdf (8 images: 8 Mini-ImageNet x 5 cols)
+  3. paper/figures/fig_app_qualitative_vision_ablation.pdf (6 images x 6 regimes)
   4. results/v4_memory_tiers/vision_enhancer_eval.json
 """
 
@@ -222,17 +220,12 @@ def main() -> None:
     ref_params = sum(p.numel() for n, p in model.named_parameters() if (n.startswith("refiner.") or n.startswith("detail_")))
     print(f"[Vision-Enhanced] Base Codec Params: {base_params/1e6:.2f}M | ClientDetailRefiner Params: {ref_params/1e6:.2f}M", flush=True)
 
-    # Use strictly held-out test protocol? Keep train_pool (390) + gallery images cleanly trained as codec weights
-    # (note: codec weights are shared public pretrained weights; only the user's TPM key is private!)
-    # Even better: train ONLY on train_pool (390 unseen images) so all 16 gallery images are 100% UNSEEN HELD-OUT test images!!
-    # Let's check generalization: 8x8 patch encoding generalizes almost identically to unseen images because patches are local!
+    # Train exclusively on train_pool (390 images) so all 16 gallery images are held out.
     train_gpu = train_x.to(DEVICE)
     bs = 16
 
-    # Joint end-to-end training of Polar-STE Patch Encoder + Base Decoder (auxiliary supervision) + ClientDetailRefiner!
-    # Base Decoder gets MSE supervision on its coarse 4x4->8x8 output (so it remains an accurate fast base decoder),
-    # while Encoder + ClientDetailRefiner jointly optimize full 128x128 L1 + MSE + Local-SSIM + Sobel-Edge fidelity
-    # under INT4/INT2/DP quantization noise augmentation!
+    # Joint training of Polar-STE patch encoder, auxiliary base decoder, and ClientDetailRefiner
+    # under INT4/INT2/DP wire-noise augmentation (L1 + MSE + Local-SSIM + Sobel-edge loss).
     opt = torch.optim.AdamW(model.parameters(), lr=1.8e-3, weight_decay=1e-4)
     epochs = 65
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
@@ -255,7 +248,7 @@ def main() -> None:
                 u_in = u_ste + torch.randn_like(u_ste) * 0.30
 
             base_rgb, ref_rgb = model.decode_base_and_refined(u_in)
-            # Detach base_rgb gradient into refiner slightly so base stays honest & refiner learns real detail boost
+            # Apply auxiliary MSE supervision to the base decoder alongside refiner loss.
             loss_base = F.mse_loss(base_rgb, xb)
             loss_ref = (
                 0.55 * F.l1_loss(ref_rgb, xb)
@@ -317,7 +310,7 @@ def main() -> None:
     rec_p1 = _render_5col_enhanced_page(model, p1_items, "fig_app_vision_gallery_p1", seed_offset=11000)
     rec_p2 = _render_5col_enhanced_page(model, p2_items, "fig_app_vision_gallery_p2", seed_offset=22000)
 
-    # 6-Image x 6-Regime Operational & Forward-Secrecy Sweep (36 panels, UNSEEN held-out images!)
+    # 6-image x 6-regime operational and forward-secrecy sweep on held-out images.
     ablation_picks = [p1_items[0], p1_items[2], p1_items[4], p1_items[6], p2_items[0], p2_items[4]]
     conds = [
         ("Auth. INT4\n+ Refiner ($\\sigma=0$)", 4, 0.0, False),

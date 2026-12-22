@@ -217,7 +217,7 @@ def _permanova_blocked(
     Y = (Y_raw - Y_raw.mean(axis=0)) / (Y_raw.std(axis=0) + 1e-12)
     n = len(df)
 
-    # Residualize Y on block factors (Freedman-Lane permutation scheme!)
+    # Residualize Y on block factors (Freedman-Lane permutation scheme).
     if block_cols:
         X_blk, _ = _build_design_matrix(df, block_cols)
         P_blk = X_blk @ np.linalg.pinv(X_blk)

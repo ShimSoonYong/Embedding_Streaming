@@ -13,8 +13,8 @@ Replicated 4 x 4 Latin Square Design (N = 48, df_error = 36):
       MMLU, GSM8K, Code_HE_MBPP, ARC_Challenge
   - Primary Treatment Factor (4 Retrofit Offload + Encryption Modes):
       R1_Unsplit_Cloud_Monolith     (0% Edge offload, plaintext cloud AR)
-      R2_Plain_CPU_iNPU_Split       (Client CPU/iNPU Emb+Head, plaintext cut-layer -> 0% privacy!)
-      R3_Permuted_CPU_iNPU_Split    (Client CPU/iNPU Emb+Head + shuffle -> broken by EDNN!)
+      R2_Plain_CPU_iNPU_Split       (Client CPU/iNPU Emb+Head, plaintext cut-layer; 0% privacy)
+      R3_Permuted_CPU_iNPU_Split    (Client CPU/iNPU Emb+Head + shuffle; broken by EDNN)
       R4_CODECpilot_DropIn_Retrofit (Client CPU/iNPU Split Enc/Dec + Polar-Stiefel Bilateral
                                      Encryption I(U;U')=0 + Compact <2% Equivariant Bridge at INT2)
 
@@ -77,9 +77,8 @@ def extract_cut_layer_pairs(
     K_tokens: int = 16,
 ) -> Dict[str, Any]:
     """
-    Extract REAL (early cut-layer h^(1), final pre-lm_head h^(last)) hidden-state
-    pairs from each frozen frontier LLM, PLUS measure real Client CPU/iNPU
-    split encoder+decoder offload latency!
+    Extract (early cut-layer h^(1), final pre-lm_head h^(last)) hidden-state pairs
+    from each frozen LLM and measure client CPU/iNPU split encoder-decoder offload latency.
     """
     meta_path = RETRO_DIR / f"{llm_key}_retrofit_meta.json"
     ready = meta_path.exists() and all((RETRO_DIR / f"{llm_key}_{b}_pairs.pt").exists() for b in benches)
@@ -138,8 +137,8 @@ def extract_cut_layer_pairs(
                 else:
                     out = model(input_ids=ids, attention_mask=mask, output_hidden_states=True, use_cache=False)
                 hs_all = out.hidden_states
-                h_early = hs_all[1]   # After Layer 1 (Client CPU/iNPU split encoder output!)
-                h_late = hs_all[-1]   # Final hidden state right before frozen lm_head (Client decoder input!)
+                h_early = hs_all[1]   # After Layer 1 (client split encoder output)
+                h_late = hs_all[-1]   # Final hidden state before frozen lm_head (client decoder input)
                 B_cur, _, D_cur = h_early.shape
                 d_model = D_cur
                 e_c = h_early[:, :seq_len, :].view(B_cur, L_concepts, K_tokens, D_cur).mean(dim=2)
@@ -225,7 +224,7 @@ def run_retrofit_cell(
 
     C, D, K_tok = 32, 16, 16
     use_polar = (treatment == "R4_CODECpilot_DropIn_Retrofit")
-    # Client Split Encoder & Decoder bridges (tiny <1.5M adapters wrapping the frozen frontier trunk!)
+    # Client split encoder and decoder bridge adapters (<1.5M parameters) wrapping the frozen trunk.
     enc_bridge = PolarSTEProjector(d_in, C=C, D=D).to(device)
     tgt_bridge = PolarSTEProjector(d_in, C=C, D=D).to(device)
 

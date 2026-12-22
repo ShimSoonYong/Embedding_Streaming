@@ -1,18 +1,9 @@
-"""
-Cycle 3 Multimodal Video Latent Temporal Streaming & Residual Delta Codec Benchmark.
+"""Video latent codec and temporal residual delta coding utilities.
 
-Directly bridges CODECpilot with neural video codecs (DCVC-RT, Cosmos Tokenizer) and
-edge-cloud video diffusion streaming (LatentDuet, arXiv:2612.02544):
-  - Generates 16-frame 3x64x64 moving RGB video clips (196,608 raw RGB bytes/clip!).
-  - Edge NPU Video Encoder maps each frame -> [C=32, D=16] latent concept frame.
-  - Compares:
-      (1) Raw uncompressed RGB video stream
-      (2) Per-frame Encrypted INT4 Concept Stream (I-frame only)
-      (3) Temporal Residual Delta-Coded Encrypted INT4 Stream (I-frame + P-frame delta
-          z'_t - z'_{t-1}, preserving exact O(d_b) equivariance because (z_t - z_{t-1}) Q_u
-          == z'_t - z'_{t-1}!)
-  - Server FEGO-JEPA predicts future encrypted video latent frames z'_{t+1} without decryption!
-  - Edge NPU Video Decoder reconstructs full 3x64x64 RGB frames and measures PSNR & Bitrate!
+Implements a lightweight frame encoder/decoder (``EdgeVideoLatentCODEC``) mapping
+64x64 RGB video frames to ``[C, d_b]`` concept matrices with equivariant temporal
+residual coding ``z'_t - z'_{t-1} = (z_t - z_{t-1}) Q_u``, along with a synthetic
+moving-object clip generator (``generate_moving_video_batch``) for unit testing.
 """
 
 from __future__ import annotations
@@ -32,11 +23,7 @@ from codecpilot.moe import DepthwiseSeparableConv2d
 
 
 def generate_moving_video_batch(batch_size: int, num_frames: int = 16, size: int = 64, device: str = "cpu") -> torch.Tensor:
-    """
-    Generate smooth synthetic moving multi-object RGB video clips [B, T, 3, H, W] in [-1, 1]
-    with deterministic physics (constant-velocity bouncing colored discs + background gradient)
-    so future-frame JEPA prediction is genuinely learnable and measurable via PSNR!
-    """
+    """Generate synthetic moving-object RGB clips ``[B, T, 3, H, W]`` in ``[-1, 1]``."""
     yy, xx = torch.meshgrid(
         torch.linspace(-1, 1, size, device=device),
         torch.linspace(-1, 1, size, device=device),
@@ -138,7 +125,7 @@ def run_video_latent_streaming_experiment(device: str = "cuda") -> Dict[str, Any
         opt_c.step()
     codec.eval()
 
-    # 2. Train Server FEGO-JEPA on encrypted video latent sequences (predict next frame z'_{t+1}!)
+    # 2. Train Server FEGO-JEPA on encrypted video latent sequences to predict z'_{t+1}.
     opt_f = torch.optim.AdamW(fego.parameters(), lr=1.5e-3, weight_decay=1e-4)
     keys = torch.stack([sample_haar_orthogonal(D, f"vid-u-{u}".encode(), b"s0", device=device) for u in range(16)], dim=0)
     for _ in range(300):
@@ -158,7 +145,7 @@ def run_video_latent_streaming_experiment(device: str = "cuda") -> Dict[str, Any
         opt_f.step()
     fego.eval()
 
-    # 3. Evaluate on 32 held-out video clips (32 * 16 = 512 frames, 196,608 raw RGB bytes/clip!)
+    # 3. Evaluate on 32 held-out video clips (512 frames, 196,608 raw RGB bytes/clip).
     with torch.no_grad():
         test_clips = generate_moving_video_batch(32, T_frames, 64, device=device)
         raw_bytes_per_clip = T_frames * 3 * 64 * 64  # 196,608 bytes (8-bit RGB)
@@ -176,21 +163,21 @@ def run_video_latent_streaming_experiment(device: str = "cuda") -> Dict[str, Any
         cos_if = F.cosine_similarity(pred_if.flatten(-2), z_te[:, 1:].flatten(-2), dim=-1).mean().item()
         bytes_if_per_clip = pkt_iframe.compressed_bytes / 32.0
 
-        # Mode B: GOP-Packed Temporal Residual Delta-Coded Encrypted INT4 Stream
-        # (I-frame t=0 + single GOP-packed P-frame residual tensor delta_t = z'_t - z'_{t-1}
-        # with gentle dead-zone sparsity + entropy coding — eliminates per-frame zlib headers!)
+        # Mode B: GOP-packed temporal residual delta-coded encrypted INT4 stream
+        # (I-frame t=0 plus GOP-packed P-frame residual tensor delta_t = z'_t - z'_{t-1}
+        # with dead-zone sparsity and entropy coding to avoid per-frame headers).
         p0 = cc.quantize_and_pack(z_enc[:, 0:1], bits=4)
         z0_rec = cc.unpack_and_dequantize(p0, device=device)
 
-        # Compute temporal deltas across the GOP (15 P-frames) and pack as ONE GOP bitstream!
-        deltas = z_enc[:, 1:] - z_enc[:, :-1]  # [32, 15, 32, 16] — equivariant: (z_t - z_{t-1}) Q_u!
-        # Mild dead-zone thresholding (<0.12 * std -> 0) mirrors H.264/DCVC transform skip
+        # Compute temporal deltas across the 15 P-frames and pack as one GOP bitstream.
+        deltas = z_enc[:, 1:] - z_enc[:, :-1]  # [32, 15, 32, 16]; equivariant: (z_t - z_{t-1}) Q_u
+        # Dead-zone thresholding (<0.12 * std -> 0) matching transform-skip coding.
         thr = 0.12 * deltas.std()
         deltas_sparse = torch.where(deltas.abs() < thr, torch.zeros_like(deltas), deltas)
         p_deltas = cc.quantize_and_pack(deltas_sparse, bits=4)
         deltas_rec = cc.unpack_and_dequantize(p_deltas, device=device)
 
-        # Reconstruct sequence cumulatively on server (still 100% encrypted!)
+        # Reconstruct sequence cumulatively on server in encrypted space.
         z_enc_delta_rec = torch.cat([z0_rec, z0_rec + torch.cumsum(deltas_rec, dim=1)], dim=1)
         total_delta_bytes = p0.compressed_bytes + p_deltas.compressed_bytes
 

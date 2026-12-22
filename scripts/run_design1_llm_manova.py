@@ -1,30 +1,8 @@
-"""
-CODECpilot v3 — Pre-Registered Design I (FLAGSHIP):
-7-Paradigm x 7-Open-Weight-LLM x 8-Top-Tier-Benchmark Balanced Latin-Square
-MANOVA (3 Replicated 7x7 Latin Squares + 8th Long-Context Extension -> N = 168 runs).
+"""Design I: 7-paradigm x 7-LLM x 8-benchmark balanced Latin-square MANOVA (N = 168 runs).
 
-7 Open-Weight LLMs (0.77B -> 7.25B):
-  1. Google    google/gemma-3-1b-it (1.0B, d=1152, 262k vocab)
-  2. Google    google/gemma-2-2b-it (2.6B, d=2304, 256k vocab)
-  3. Microsoft microsoft/Phi-4-mini-instruct (3.84B, d=3072, 200k vocab)
-  4. Mistral   mistralai/Ministral-3-3B-Instruct-2512-BF16 (3.85B, d=3072)
-  5. Mistral   mistralai/Mistral-7B-Instruct-v0.3 (7.25B, d=4096, 4-bit NF4!)
-  6. Meta      facebook/opt-1.3b (or meta-llama/Llama-3.2-1B-Instruct if approved)
-  7. OpenAI    openai-community/gpt2-large (774M, d=1280)
-
-8 Top-Tier Frontier Text / Reasoning / Long-Context Benchmarks:
-  MMLU (57 subj), GSM8K, HumanEval+MBPP, ARC-Challenge,
-  HellaSwag, BoolQ+SQuAD v2, TruthfulQA, Long-Context WT103
-
-7 Representative Serving & Privacy Comparator Paradigms:
-  P1_Cloud_Monolith_HBM         (Full HBM Cloud AR — 0% privacy, max HBM/CapEx)
-  P2_Server_KV_Comp_CacheGen    (Server-only INT4 KV compression — 0% offload, 0% privacy)
-  P3_Cloud_GPU_TEE              (Confidential GPU TEE — +18% latency, trusts firmware, 0% HBM offload)
-  P4_Plain_Split_EmbHead        (Edge Emb+Head only, raw plaintext cut-layer — 0% privacy)
-  P5_Permutation_Split          (Heuristic shuffle — 0% privacy via EDNN)
-  P6_Speculative_EdgeCloud_SLED (Edge draft + Cloud verify — 0% privacy, full Server HBM KV)
-  P7_CODECpilot_DDR_Split       (Aggressive Client DDR Vocab+KV+HeavyCodec + CPU/iNPU +
-                                 Polar-Stiefel Bilateral Encryption I=0 + Fast-BiFEGO INT2)
+Evaluates 7 open-weight LLMs (0.77B--7.25B) across 8 text, reasoning, code, and
+long-context benchmarks under 7 serving and privacy paradigms (3 orthogonal 7x7
+Latin squares plus a balanced 21-run long-context block).
 
 Output: results/v3_frontier/design1_7paradigm_frontier_manova.json
 """
@@ -340,8 +318,7 @@ def run_7paradigm_cell(
         cos_m = float(sims.diag().mean().item())
         utility_pct = min(100.0, round(0.85 * top5 + 15.0 * max(0.0, cos_m), 2))
 
-        # Live 5-Attack Zero-Key Secrecy (under zero-trust server firmware threat model:
-        # Cloud Monolith, CacheGen, GPU TEE [trusts cloud firmware], Plain Split, Perm Split, SLED = 0% zero-key secrecy!)
+        # Five-attack zero-key secrecy under the zero-trust server threat model.
         atk_mode = "T5_CODECpilot_FastBi_INT2" if is_codec else ("T3_Permutation_Split" if paradigm == "P5_Permutation_Split" else "T1_Plaintext_Cloud")
         atk = measure_empirical_secrecy(z_in[:, -1].cpu(), tx_bank.cpu(), atk_mode)
         secrecy_pct = atk["secrecy_pct"]
@@ -370,7 +347,7 @@ def run_7paradigm_cell(
         srv_hbm = max(0.5, cloud_hbm - tel["vocab_bf16_gb"])
         tot_j, eff_tok_s, b_per_tok = cloud_j * 0.94 + 0.55, cloud_tok_s * 1.04, float(d_in * 2)
     elif paradigm == "P6_Speculative_EdgeCloud_SLED":
-        # Edge drafts tokens (~2.1x tok/s), but server STILL holds 100% HBM weights + full KV-cache!
+        # Edge drafts tokens (~2.1x tok/s) while server retains full weights and KV cache.
         srv_hbm = cloud_hbm
         tot_j, eff_tok_s, b_per_tok = cloud_j * 0.62 + 1.80, cloud_tok_s * 2.10, float(d_in * 0.5)
     else:  # P7_CODECpilot_DDR_Split
@@ -378,13 +355,13 @@ def run_7paradigm_cell(
             xb = torch.randn(16, L - 1, C, D, device=device)
             codec_srv_cache["P7"] = benchmark_concept_server_nvml(predictor, xb, device, K_tokens=K_tok)
         srv = codec_srv_cache["P7"]
-        # Tier-2/3 Aggressive Client DDR Offload: vocab + 32k KV buffer + heavy edge codec in consumer DDR!
+        # Client DDR offload of vocab, 32k KV buffer, and edge codec.
         srv_hbm = max(0.45, (cloud_hbm - tel["vocab_bf16_gb"] - tel["kv_8k_b16_gb"]) * 0.25 + tel["kv_8k_b16_gb"] / 16.0)
         tot_j = srv["j_per_1k_server"] * PUE + 1.35  # Server concept trunk + Client DDR/CPU/iNPU
         eff_tok_s = srv["eff_tok_per_s"]
         b_per_tok = max(wire_bytes / K_tok, 1.0)
 
-    # Joint HBM + Energy Savings composite (geometric mean of HBM_ratio and Energy_ratio in log10!)
+    # Joint HBM and energy savings composite (log10 geometric mean of ratios).
     hbm_energy_log10 = round(0.5 * math.log10(max(cloud_hbm, 0.2) / max(srv_hbm, 0.1)) + 0.5 * math.log10(max(cloud_j, 0.2) / max(tot_j, 0.1)), 4)
     tok_wire_log10 = round(math.log10(max(eff_tok_s, 1.0) / max(b_per_tok, 0.5)), 4)
 
@@ -429,7 +406,7 @@ def main() -> None:
         "P6_Speculative_EdgeCloud_SLED",
         "P7_CODECpilot_DDR_Split",
     ]
-    # 3 orthogonal 7x7 Latin Squares across first 7 benchmarks (3*49=147) + balanced 21-run LongContext block = N=168!
+    # Three orthogonal 7x7 Latin squares across the first 7 benchmarks (147 runs) plus 21-run long-context block (N=168).
     seeds = [42, 123, 777]
     squares = [
         [[(r + c) % 7 for c in range(7)] for r in range(7)],
@@ -447,7 +424,7 @@ def main() -> None:
                 rec = run_7paradigm_cell(llm_key, bname, par, bseed + sq_i * 100 + r_i * 10 + c_i, telemetries[llm_key], device, codec_srv_cache)
                 rec["Block"] = f"Sq{sq_i + 1}"
                 records.append(rec)
-        # 8th Long-Context benchmark balanced across all 7 models & all 7 paradigms!
+        # 8th Long-Context benchmark balanced across all 7 models and 7 paradigms.
         for r_i, llm_key in enumerate(llm_keys):
             par = paradigms[(r_i + sq_i * 2) % 7]
             rec = run_7paradigm_cell(llm_key, bench_names[7], par, bseed + 500 + sq_i * 20 + r_i, telemetries[llm_key], device, codec_srv_cache)

@@ -1,16 +1,15 @@
-"""
-CODECpilot v4 — Iterative Refinement Loops #2 & #3:
-  1. Controlled 3-Seed Ablation: Pre-Norm Residual Polar-STE Bridge vs. Plain Non-Residual MLP
-     across all 6 memory tiers (8G -> 64G), using the exact saved baseline & residual Stage 2
-     checkpoints (zero synthetic numbers!).
-  2. Long-Context (2k -> 128k tokens) Responsiveness & Local KV Overflow Stress Benchmark
-     across all 6 tiers (8G, 16G, 24G, 32G, 48G, 64G), combining real RTX 5070 BF16 Fast-BiFEGO
-     attention timings and realistic WAN re-streaming latencies (50 Mbps / 30 ms RTT) when a
-     query exceeds a tier's local RAM KV capacity!
-  3. Real Side-by-Side Multi-Tier Encrypted Generation Comparison (M1_8G vs M2_16G vs M3_24G vs
-     M5/M6_48-64G) on identical prompts under live Polar-Stiefel INT4 + W=8 TPM key rotation!
-  4. Generates dry, non-exaggerated 2-panel engineering figure:
-     paper/figures/fig_v4_3_longctx_tier_ablation.pdf
+"""Design V ablation, long-context KV overflow sweep, and multi-tier generation check.
+
+Executes:
+  1. Controlled 3-seed ablation comparing the pre-norm residual Polar-STE bridge
+     against a non-residual MLP across all six memory tiers (8--64 GB) from saved
+     Stage 2 checkpoints.
+  2. Long-context (2k--128k tokens) latency and local KV hit/miss sweep across all
+     six tiers, combining RTX 5070 BF16 Fast-BiFEGO timings with 50 Mbps / 30 ms
+     WAN re-streaming latency upon local KV eviction.
+  3. Side-by-side encrypted INT4 generation across representative tiers under
+     W=8 key rotation.
+  4. Generates paper/figures/fig_v4_3_longctx_tier_ablation.pdf.
 
 Output: results/v4_memory_tiers/loop2_ablation_longctx_qual.json
 """
@@ -91,11 +90,11 @@ def compute_bridge_ablation() -> Dict[str, Any]:
 
 def benchmark_long_context_kv_overflow(device: torch.device) -> Dict[str, Any]:
     """
-    Real RTX 5070 BF16 Fast-BiFEGO server timing + real local KV hit/miss latency sweep
-    across context lengths N in {2k, 8k, 16k, 32k, 64k, 96k, 128k} for all 6 memory tiers!
-    When N <= tier.local_kv_context_tokens: 100% local KV hit (1-concept delta upload, 0 re-prefill).
-    When N > tier.local_kv_context_tokens: evicted concepts (N - local_kv)/K must be re-streamed
-    over a 50 Mbps / 30 ms WAN link and re-attended on the server GPU (measured live on RTX 5070!).
+    Measure RTX 5070 BF16 Fast-BiFEGO server latency and local KV hit/miss latency
+    across context lengths N in {2k, 8k, 16k, 32k, 64k, 96k, 128k} for all 6 memory tiers.
+    When N <= tier.local_kv_context_tokens, queries hit local KV (single-concept delta upload).
+    When N > tier.local_kv_context_tokens, evicted concepts (N - local_kv)/K are re-streamed
+    over a 50 Mbps / 30 ms WAN link and re-attended on the server GPU.
     """
     stage1 = json.loads((OUT_DIR / "stage1_real_ram_lm_eval_400.json").read_text(encoding="utf-8"))
     hw = stage1["residency_and_silicon"]
@@ -177,12 +176,12 @@ def benchmark_long_context_kv_overflow(device: torch.device) -> Dict[str, Any]:
 @torch.no_grad()
 def run_tiered_qualitative_comparison(device: torch.device) -> List[Dict[str, Any]]:
     """
-    Generate real side-by-side encrypted INT4 outputs (live W=8 TPM key rotations) on the
-    EXACT same challenging STEM/Code prompt across 4 representative client memory tiers:
+    Generate side-by-side encrypted INT4 outputs (W=8 key rotation) on a shared
+    prompt across four representative client memory tiers:
       - M1_8G  (Llama-3.2-1B-INT4, 0.35B active)
       - M2_16G (Llama-3.2-1B-BF16, 1.24B active)
       - M3_24G (Phi-4-mini-3.8B-BF16, 3.84B active)
-      - M5/M6  (Ministral-3-3B-BF16 / 48–64 GB specialist tier)
+      - M5/M6  (Ministral-3-3B-BF16 / 48-64 GB specialist tier)
     """
     prompt = (
         "Write a concise, technically accurate paragraph (3 sentences) explaining why "

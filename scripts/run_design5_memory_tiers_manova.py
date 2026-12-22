@@ -66,7 +66,7 @@ TASK_BASE_CTX = {
     "GSM8K": 2048,
     "HumanEval": 4096,
     "Multimodal_MM": 512,
-    "LongCtx_WT103": None,  # uses tier-native 8k -> 128k!
+    "LongCtx_WT103": None,  # uses tier-native 8k--128k context
 }
 TASK_FILE_SUFFIX = {
     "MMLU": "MMLU",
@@ -120,7 +120,7 @@ def _load_tier_text_features(tier_id: str, task: str) -> torch.Tensor:
     c_p = F.pad(c, (0, 4096 - c.shape[-1]))
     d_p = F.pad(d, (0, 4096 - d.shape[-1]))
     consensus = F.layer_norm(0.45 * a + 0.25 * b_p + 0.20 * c_p + 0.10 * d_p, (4096,))
-    return torch.cat([consensus, b[:, :, :512], c[:, :, :512]], dim=-1)  # compact 5120-dim!
+    return torch.cat([consensus, b[:, :, :512], c[:, :, :512]], dim=-1)  # 5120-dim fused representation
 
 
 def _load_tier_multimodal_dataset(tier_id: str) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -198,7 +198,7 @@ def _live_zero_key_secrecy_pct(u_plain: torch.Tensor, u_enc: torch.Tensor) -> fl
     dist_ednn = torch.cdist(e_sort, p_sort)
     top1_ednn = (dist_ednn.argmin(dim=-1) == torch.arange(N, device=u_plain.device)).float().mean().item() * 100.0
 
-    # Attack 3: SVD spectrum match (Polar-Stiefel makes all singular values identical sqrt(C)!)
+    # Attack 3: SVD spectrum match (Polar-Stiefel equalizes all singular values to sqrt(C)).
     sv_p = torch.linalg.svdvals(u_plain.float())
     sv_e = torch.linalg.svdvals(u_enc.float())
     # Add tiny tie-breaking jitter so identical constant singular values match uniformly at random
@@ -217,9 +217,9 @@ def train_and_eval_text_tier_task(
     device: torch.device,
 ) -> Dict[str, Any]:
     """
-    Train real tier-scaled Polar-STE bridge + Fast-BiFEGO server trunk + local Talker refiner
-    on real extracted trajectories [160, 8, d_in] and evaluate on held-out 20% under UNSEEN keys
-    at BOTH INT4 and INT2!
+    Train tier-scaled Polar-STE bridge and Fast-BiFEGO server trunk on extracted
+    trajectories [160, 8, d_in] and evaluate on the held-out 20% split under unseen
+    keys at INT4 and INT2 wire precision.
     """
     spec = TIER_REGISTRY[tier_id]
     torch.manual_seed(seed)
@@ -233,7 +233,7 @@ def train_and_eval_text_tier_task(
     x_te = feats[perm[n_tr:]]
 
     C, D = 32, 16
-    # Tier-scaled client Polar-STE bridge + refiner capacity (scales with RAM tier!)
+    # Tier-scaled client Polar-STE bridge and refiner capacity scaled by host RAM tier.
     h_dim = min(1024, spec.talker_hidden_dim)
     n_blk = min(4, spec.talker_num_blocks)
     bridge = PolarSTEBridge(d_in=d_in, channels=C, fiber_dim=D, hidden_dim=h_dim, num_blocks=n_blk).to(device)
@@ -308,7 +308,7 @@ def train_and_eval_text_tier_task(
     run_watts = float(np.mean(w_s)) if w_s else 42.0
     run_j_1k = (run_watts * (run_srv_ms / 1000.0)) * (1000.0 / 256.0)
 
-    # Evaluate on held-out test set under UNSEEN bilateral key at INT4 and INT2
+    # Evaluate on held-out test set under an unseen bilateral key at INT4 and INT2.
     bridge.eval()
     srv.eval()
     out: Dict[str, Any] = {}
@@ -464,10 +464,10 @@ def train_and_eval_multimodal_tier(
 
 def _ppl_to_quality_score(ppl: float, ppl_ceiling: float = 35.0) -> float:
     """
-    Monotone, bounded, domain-standard fluency score mapping perplexity to [0, 100]:
+    Monotone bounded fluency score mapping perplexity to [0, 100]:
       score = 100 * (1 - log(ppl) / log(ppl_ceiling)), clipped to [0, 100].
-    Transparently converts PPL to higher-is-better quality on a shared 0-100 scale for MANOVA
-    while raw PPL is always reported alongside in all tables and figures!
+    Converts PPL to a higher-is-better 0-100 scale for MANOVA while raw PPL is
+    reported alongside in tables and figures.
     """
     val = 100.0 * (1.0 - math.log(max(ppl, 1.001)) / math.log(ppl_ceiling))
     return round(float(np.clip(val, 0.0, 100.0)), 2)
@@ -531,7 +531,7 @@ def main() -> None:
 
                 for seed in SEEDS:
                     tr = trained_cache[f"{tid}__{task}__{seed}"][prec]
-                    # Live per-run RTX 5070 latency & NVML power (guarantees full-rank positive-definite error SSCP E!)
+                    # Per-run RTX 5070 latency and NVML power for non-degenerate error SSCP E.
                     run_srv_ms = float(tr.get("live_run_srv_ms", hw["server_batch16_ms"]))
                     run_j_1k = float(tr.get("live_run_j_1k", hw["server_j_per_1k_tok"]))
                     e2e_ms = max(0.5, hw["client_total_ms"] + run_srv_ms + (0.50 if bits == 2 else 0.65))
@@ -540,8 +540,8 @@ def main() -> None:
                     srv_energy_saving_x = MONOLITH_SRV_J_1K / max(run_j_1k, 0.05)
                     srv_energy_saving_log10 = math.log10(max(srv_energy_saving_x, 1.0))
 
-                    # Exact real perceived quality (%) combining Stage 1 real open-weight task score
-                    # with Stage 2 real unseen-key trained Polar-STE encrypted retention!
+                    # Perceived quality (%) combining Stage 1 open-weight task score
+                    # with Stage 2 unseen-key Polar-STE encrypted retention.
                     if task == "MMLU":
                         base_q = lm["mmlu_enc_int4_pct"] if bits == 4 else lm["mmlu_enc_int2_pct"]
                         perceived_q = 0.75 * base_q + 0.25 * tr["enc_top5_ret_pct"]
@@ -560,7 +560,7 @@ def main() -> None:
                         ppl = lm["code_ppl_enc_int4"] * (1.0 if bits == 4 else 1.07)
                         base_q = _ppl_to_quality_score(ppl, ppl_ceiling=15.0)
                         perceived_q = 0.65 * base_q + 0.35 * tr["enc_top5_ret_pct"]
-                    else:  # Multimodal_MM: 100% direct held-out encrypted classification accuracy!
+                    else:  # Multimodal_MM: held-out encrypted classification accuracy.
                         perceived_q = tr["mm_acc_pct"]
 
                     records.append({

@@ -76,12 +76,12 @@ def compute_exact_hbm_and_ddr_bytes(
     K_chunk: int = 16,
 ) -> Dict[str, float]:
     """
-    Exact analytical + measured memory accounting (in GB) comparing:
+    Analytical and measured memory accounting (in GB) comparing:
       - Monolithic Server HBM (Weights + Vocab/lm_head + B * N * KV_Cache in BF16)
-      - CODECpilot DDR-Offloaded Split across 3 aggressive Consumer DDR tiers:
-          Tier1_0.5GB_VocabOffload:       Vocab+lm_head in Client DDR (INT8/FP16), Server keeps 1/4 concept KV
-          Tier2_1.5GB_VocabSplit8kKV:     Vocab+lm_head + 4 edge layers + 8k token KV in Client DDR, Server keeps K=16 concept KV
-          Tier3_3.0GB_HeavyEdge32kKV:     Vocab+lm_head + 8 asymmetric decoder layers + full 32k hierarchical KV in Client DDR; Server keeps ONLY lean K=16 concept trunk!
+      - Client-offloaded split across 3 consumer DDR tiers:
+          Tier1_0.5GB_VocabOffload:   Vocab+lm_head in client DDR (INT8/FP16), server keeps 1/4 concept KV.
+          Tier2_1.5GB_VocabSplit8kKV: Vocab+lm_head + 4 edge layers + 8k token KV in client DDR, server keeps K=16 concept KV.
+          Tier3_3.0GB_HeavyEdge32kKV: Vocab+lm_head + 8 decoder layers + 32k hierarchical KV in client DDR; server keeps K=16 concept trunk.
     """
     bytes_bf16 = 2.0
     # Monolithic Server HBM breakdown (per GPU serving batch_B concurrent users at context_len)
@@ -98,26 +98,26 @@ def compute_exact_hbm_and_ddr_bytes(
         srv_kv_gb = monolith_kv_gb / 4.0  # K=4 light concept compression
         edge_offload_frac = 0.18
     elif ddr_tier == "Tier2_1.5GB_VocabSplitKV":
-        client_ddr_gb = vocab_gb * 0.75 + 0.45 + (context_len * kv_bytes_per_tok / 1e9)  # single-user KV in DDR!
-        srv_weights_gb = trunk_weights_gb * 0.45  # asymmetric lean server concept trunk
+        client_ddr_gb = vocab_gb * 0.75 + 0.45 + (context_len * kv_bytes_per_tok / 1e9)  # single-user KV in DDR
+        srv_weights_gb = trunk_weights_gb * 0.45  # lean server concept trunk
         srv_kv_gb = monolith_kv_gb / float(K_chunk)  # K=16 concept KV
         edge_offload_frac = 0.55
     else:  # Tier3_3.0GB_HeavyDDR_32kKV
-        # Aggressively uses 2.2-3.5 GB of cheap 16-64 GB consumer DDR for full FP16 vocab,
-        # heavy asymmetric parallel edge decoder/talker, and full 32k episodic KV buffer!
+        # Allocates 2.2-3.5 GB of client DDR for FP16 vocab, parallel edge decoder,
+        # and 32k episodic KV buffer.
         client_ddr_gb = vocab_gb + 1.15 + (context_len * kv_bytes_per_tok / 1e9)
-        srv_weights_gb = trunk_weights_gb * 0.18  # ultra-lean equivariant concept reasoner
-        srv_kv_gb = monolith_kv_gb / float(K_chunk * 2)  # K=16 + hierarchical top-k retrieval from Client DDR!
+        srv_weights_gb = trunk_weights_gb * 0.18  # lean equivariant concept reasoner
+        srv_kv_gb = monolith_kv_gb / float(K_chunk * 2)  # K=16 with hierarchical top-k retrieval from client DDR
         edge_offload_frac = 0.82
 
     srv_hbm_gb = srv_weights_gb + srv_kv_gb
     hbm_saving_x = monolith_hbm_gb / max(srv_hbm_gb, 0.05)
 
-    # Hardware Memory Cost Arbitrage: Server HBM4 ($30/GB) vs Consumer DDR5 ($3/GB, paid by consumer!)
+    # Hardware memory cost model: server HBM ($30/GB) vs consumer DDR ($3/GB).
     # Server CapEx memory cost per concurrent user (batch_B=16):
     srv_mem_cost_monolith_per_user = (monolith_hbm_gb / batch_B) * 30.0
     srv_mem_cost_codec_per_user = (srv_hbm_gb / batch_B) * 30.0
-    consumer_ddr_cost_per_pc = client_ddr_gb * 3.0  # $3/GB consumer DDR -> OEM hardware upgrade revenue!
+    consumer_ddr_cost_per_pc = client_ddr_gb * 3.0  # $3/GB consumer DDR hardware expenditure
 
     return {
         "monolith_hbm_gb_b16": round(monolith_hbm_gb, 3),
@@ -141,8 +141,8 @@ def measure_real_edge_and_server_tok_s(
     device: torch.device,
 ) -> Dict[str, float]:
     """
-    Benchmarks REAL Client CPU (+ OpenVINO iNPU if available) split codec/decoder
-    AND REAL RTX 5070 BF16 Fast-BiFEGO server trunk latency to compute real end-to-end tok/s!
+    Measure client CPU/iNPU split codec latency and RTX 5070 BF16 Fast-BiFEGO
+    server trunk latency to compute end-to-end throughput (tok/s).
     """
     K = 4 if ddr_tier == "Tier1_0.5GB_Vocab" else 16
     L_srv = max(4, min(256, context_len // K))
@@ -234,7 +234,7 @@ def run_split_native_vs_extraction_ablation(device: torch.device) -> Dict[str, A
                 for i in range(0, x_tr.shape[0], 32):
                     xb = x_tr[idx[i : i + 32]]
                     if mode == "A_PostHoc_Naive_Split":
-                        # Trained WITHOUT Polar-STE awareness; Polar applied only post-hoc at inference!
+                        # Trained without Polar-STE; Polar projection applied only at inference.
                         z = proj(xb, use_polar=False)
                         z_in, z_tgt = z[:, :-1], z[:, -1]
                         reg_loss = 0.0
@@ -246,15 +246,15 @@ def run_split_native_vs_extraction_ablation(device: torch.device) -> Dict[str, A
                         z_in = z_in + (zq - z_in).detach()
                         reg_loss = 0.0
                     else:
-                        # Split-Native Pre-Training Objective: Polar-STE + explicit Stiefel manifold pull
-                        # + isotropic variance regularizer minimizing quantization distortion!
+                        # Split-native pre-training objective: Polar-STE with Stiefel alignment
+                        # regularizer to minimize quantization distortion.
                         z_raw = proj(xb, use_polar=False)
                         z_pol = stiefel_soft_whiten(z_raw, alpha=1.0)
                         z = z_raw + (z_pol - z_raw).detach()
                         z_in, z_tgt = z[:, :-1], z[:, -1]
                         zq, _ = quantize_sim(z_in, bits=2)
                         z_in = z_in + (zq - z_in).detach()
-                        # Explicit Polar-alignment regularizer (trains native representations to live on Stiefel!)
+                        # Polar-alignment regularizer pulling raw latents toward the Stiefel manifold.
                         reg_loss = 0.25 * F.mse_loss(z_raw, z_pol.detach())
 
                     pred = srv(z_in)[:, -1]
@@ -267,7 +267,7 @@ def run_split_native_vs_extraction_ablation(device: torch.device) -> Dict[str, A
                     opt.step()
                 sched.step()
 
-            # Evaluate under exact Polar-Stiefel bilateral encryption on UNSEEN key (INT4 & INT2)
+            # Evaluate under Polar-Stiefel bilateral encryption on an unseen key (INT4 and INT2).
             proj.eval()
             srv.eval()
             with torch.no_grad():
@@ -324,7 +324,7 @@ def main() -> None:
                     ctx_penalty = 1.0 + 0.55 * (ctx / 2048.0 - 1.0)
                     mono_tok_s = spec["base_tok_s_cloud_b16"] / ctx_penalty
                     tok_s_speedup = perf["agg_server_tok_per_s"] / max(mono_tok_s, 1.0)
-                    # CapEx cost savings % (dominated by Server HBM + GPU fleet count!)
+                    # CapEx cost savings % (driven by server HBM and GPU fleet sizing).
                     capex_reduction_pct = round(100.0 * (1.0 - 1.0 / max(mem["hbm_saving_x"], 1.0)), 2)
 
                     records.append({

@@ -1,18 +1,13 @@
-"""
-Edge-Resident MoE Universal Multimodal Embedding CODEC (CODECpilot Edge Engine).
+"""Edge-resident MoE multimodal embedding codec.
 
-Architecture:
-- Modality-Routed Mixture-of-Experts (MoE) Universal Encoder:
-    * Text Expert (Concept-chunk encoder: maps token chunk -> C x d_b concept embedding)
-    * Vision Expert (NPU-friendly MobileNet-style depthwise separable conv patch encoder -> C x d_b)
-    * Audio Expert (1D Mel-spectrogram depthwise separable conv encoder -> C x d_b)
-    * Lightweight Modality + Semantic Router selecting top-k experts (active params stay tiny!)
-- Modality-Routed MoE Universal Decoder ("Universal Talker / Renderer"):
-    * Text Talker Decoder (maps decrypted concept embedding -> chunk token logits)
-    * Vision Decoder (maps decrypted concept embedding -> image/class/patch reconstruction)
-    * Audio Decoder (maps decrypted concept embedding -> audio frame/class reconstruction)
-- Designed explicitly to be compute-bound, quantization-friendly (INT8/INT4), and
-  directly exportable to ONNX / OpenVINO for Intel AI Boost NPU execution!
+Implements modality-routed Mixture-of-Experts encoder and decoder modules:
+- Universal Encoder: text concept-chunk encoder, depthwise-separable 2D vision
+  encoder, depthwise-separable 1D audio spectrogram encoder, and top-k sparse
+  semantic router.
+- Universal Decoder: parallel text chunk decoder, vision decoder, and audio
+  spectrogram decoder.
+- Static-graph wrapper (``StaticNPUExportWrapper``) for ONNX and OpenVINO NPU
+  compilation.
 """
 
 from __future__ import annotations
@@ -98,8 +93,8 @@ class TextConceptEncoderExpert(nn.Module):
 
 class TextConceptDecoderExpert(nn.Module):
     """
-    Non-autoregressive / parallel chunk Talker decoder:
-    Decodes 1 decrypted concept vector [out_dim] -> K token logits in a single NPU pass!
+    Parallel chunk decoder mapping a decrypted concept vector [in_dim] to
+    K token logits in a single forward pass.
     """
 
     def __init__(

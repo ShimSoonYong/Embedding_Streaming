@@ -1,41 +1,17 @@
-"""
-Cycle 3 Cryptographic Breakthrough: Bilateral (O(C) x O(d_b))-Equivariant JEPA (BiFEGO-JEPA)
-with Edge Stiefel Singular-Value Whitening Defense.
+"""Bilateral (O(C) x O(d_b))-equivariant JEPA predictors and Polar-Stiefel projection.
 
-Solves BOTH Cycle 2 Attack 6 (Single-Concept Channel-Gram Inversion) AND Attack 7
-(Singular-Value Spectrum Fingerprinting):
+Implements client-side Polar-Stiefel projection, bilateral orthogonal encryption
+(``BilateralCryptoCodec``), and zero-decryption bilaterally equivariant server
+predictors (``BiFEGOJEPAPredictor`` and ``FastBiFEGOJEPAPredictor``).
 
-1. Bilateral Hardware-Keyed Encryption:
-   Client holds TWO hardware-bound secret orthogonal matrices:
-     L_u in O(C)    (channel-axis secret rotation, dim = C(C-1)/2 = 496 for C=32)
-     R_u in O(d_b)  (fiber-axis secret rotation,   dim = d_b(d_b-1)/2 = 120 for d_b=16)
-   Encrypted concept sequence:
-     Z'_t = L_u (Z_t + eps_t) R_u   in R^{C x d_b}
-   Channel Gram matrix transforms as:
-     G'_t = Z'_t (Z'_t)^T = L_u (Z_t Z_t^T) L_u^T
-   completely destroying fixed-channel Attack 6 (100% -> random chance ~0.4%)!
-
-2. Edge Stiefel / Singular-Value Whitening (Defeating Attack 7: SVD Spectrum Attack):
-   Before applying (L_u, R_u), edge softly projects Z_t toward the scaled Stiefel manifold
-   via 2-step Newton-Schulz orthogonalization:
-     Z_whiten = (1 - alpha) * Z_t + alpha * Polar(Z_t)
-   compressing the singular value spread so even the (L_u, R_u)-invariant SVD spectrum
-   cannot fingerprint concepts against a closed dictionary!
-
-3. Exact Bilateral (O(C) x O(d_b))-Equivariant Server Predictor (BiFEGO-JEPA):
-   Uses:
-     (a) Bi-invariant Frobenius sequence attention:
-           <Z'_i, Z'_j>_F = tr((L_u Z_i R_u)^T (L_u Z_j R_u)) = <Z_i, Z_j>_F
-     (b) Bi-invariant Frobenius norm RMSNorm:
-           Z'_t / sqrt(||Z'_t||_F^2 / (C*d_b) + eps)
-     (c) Odd-order Ternary Bilinear Bi-Equivariant Operators:
-           (A_k)(B_k)^T (C_k) = (L_u A_k^0 R_u)(R_u^T (B_k^0)^T L_u^T)(L_u C_k^0 R_u)
-                              = L_u (A_k^0 (B_k^0)^T C_k^0) R_u
-         modulated by a standard MLP over bi-invariant scalar descriptors
-         (Frobenius norms, temporal pairwise inner products, and normalized trace moments)!
-   Guarantees:
-     BiFEGO(L_u Z R_u) == L_u BiFEGO(Z) R_u    for ALL L_u in O(C), R_u in O(d_b)
-   to FP32 machine precision (~1e-6), AND exact gradient invariance under JEPA/LDPO loss!
+For concept matrices ``Z_t`` in ``R^{C x d_b}`` and client orthogonal keys
+``(L_u, R_u)`` in ``O(C) x O(d_b)``:
+  - Polar projection maps ``Z_t`` onto the scaled Stiefel manifold
+    ``sqrt(C) * St(d_b, C)`` so all ``d_b`` singular values equal ``sqrt(C)``.
+  - Bilateral encryption computes ``U'_t = L_u U_t R_u + eps_t``.
+  - Server layers compose bi-invariant Frobenius attention, Frobenius RMSNorm,
+    and odd-order ternary operators ``A (B^T C)`` satisfying
+    ``f(L_u U R_u) = L_u f(U) R_u`` without key disclosure.
 """
 
 from __future__ import annotations
@@ -51,23 +27,20 @@ from codecpilot.orthogonal import sample_haar_orthogonal
 
 
 def stiefel_soft_whiten(z: torch.Tensor, alpha: float = 0.5, steps: int = 3) -> torch.Tensor:
-    """
-    Exact Polar / Newton-Schulz projection onto the scaled Stiefel manifold St(d_b, C):
-      U_t = W_t V_t^T  where Z_t = W_t Sigma_t V_t^T (compact SVD).
-    At alpha == 1.0, ALL d_b singular values equal sqrt(C) identically across every sample!
-    Theorem 4 (Perfect Single-Concept Secrecy): Because O(C) acts transitively on St(d_b, C),
-    for Haar-uniform (L_u, R_u) in O(C) x O(d_b), L_u U_t R_u is Haar-uniform on St(d_b, C)
-    independently of U_t -> mutual information I(U_t; L_u U_t R_u) == 0!
+    """Project concept matrices onto the scaled Stiefel manifold ``sqrt(C) * St(d_b, C)``.
+
+    Given compact SVD ``Z_t = W_t Sigma_t V_t^T``, computes the polar factor
+    ``U_t = sqrt(C) * W_t V_t^T`` when ``alpha >= 0.999`` (equalizing all ``d_b``
+    singular values to ``sqrt(C)`` and fixing RMS norm to 1.0), or interpolates
+    using ``steps`` iterations of Newton--Schulz orthogonalization for ``0 < alpha < 1``.
     """
     if alpha <= 0.0:
         return z
     if alpha >= 0.999:
-        # Exact polar factor U = W @ Vh scaled so RMS == 1.0 identically for every concept!
-        # Cast to float32 for SVD stability on tiny [..., C, D] matrices
+        # Compute exact polar factor in float32 for numerical stability.
         orig_dtype = z.dtype
         w, _, vh = torch.linalg.svd(z.float(), full_matrices=False)
-        u = torch.matmul(w, vh)  # exact Stiefel: u^T u == I_D, all singular values == 1.0!
-        # Scale by constant sqrt(C) so every concept has identical RMS == 1.0 (zero norm leakage!)
+        u = torch.matmul(w, vh)
         u_scaled = u * math.sqrt(z.shape[-2])
         return u_scaled.to(orig_dtype)
 
@@ -120,7 +93,7 @@ class BilateralCryptoCodec:
 
 
 class BiEquivariantRMSNorm(nn.Module):
-    """Frobenius-norm RMSNorm strictly equivariant under BOTH L_u in O(C) and R_u in O(d_b)."""
+    """Frobenius-norm RMSNorm equivariant under L_u in O(C) and R_u in O(d_b)."""
 
     def __init__(self, eps: float = 1e-6):
         super().__init__()
@@ -135,7 +108,7 @@ class BiEquivariantRMSNorm(nn.Module):
 
 class BiEquivariantSlotLinear(nn.Module):
     """
-    Linear mixing across invariant feature slots M_in -> M_out while leaving (C, D) intact!
+    Linear mixing across invariant feature slots M_in -> M_out leaving (C, D) intact.
     Satisfies SlotLinear(L X R) == L SlotLinear(X) R for all L in O(C), R in O(D).
     """
 
@@ -151,9 +124,9 @@ class BiEquivariantSlotLinear(nn.Module):
 
 class BiEquivariantAttention(nn.Module):
     """
-    (O(C) x O(D))-Equivariant Multi-Head Sequence Attention via PyTorch SDPA.
-    Each head uses M_h slots x (C*D) flattened into SDPA head_dim!
-    Dot product sums over (M_h, C, D), so tr((L Q R)^T (L K R)) = tr(Q^T K) is 100% bi-invariant!
+    (O(C) x O(D))-equivariant multi-head sequence attention via PyTorch SDPA.
+    Flattens M_h slots x (C*D) into the SDPA head dimension so inner products
+    satisfy tr((L Q R)^T (L K R)) = tr(Q^T K).
     """
 
     def __init__(self, num_slots: int, num_heads: int, channels: int, fiber_dim: int, dropout: float = 0.0):
@@ -195,12 +168,11 @@ class BiEquivariantAttention(nn.Module):
 
 class BiEquivariantTernaryFFN(nn.Module):
     """
-    Nonlinear (O(C) x O(D))-Equivariant FFN combining:
-      1. Bi-invariant pairwise slot Frobenius Gram matrix S_{a,b} = <X_a, X_b>_F / sqrt(C*D)
-      2. Odd-order Ternary Matrix Multiplication: T_k = (A_k @ B_k^T @ C_k) / (C*D)
-         which is strictly (O(C) x O(D))-equivariant AND creates genuinely nonlinear
-         spectral transformations of the matrix singular values & subspaces!
-      3. Standard high-capacity MLP over S_{a,b} gating both slots and ternary branches.
+    Nonlinear (O(C) x O(D))-equivariant FFN combining:
+      1. Bi-invariant pairwise slot Frobenius Gram matrix S_{a,b} = <X_a, X_b>_F / sqrt(C*D).
+      2. Odd-order ternary matrix multiplication T_k = (A_k @ B_k^T @ C_k) / sqrt(C*D),
+         preserving (O(C) x O(D))-equivariance under nonlinear spectral transformations.
+      3. MLP over S_{a,b} gating both direct slot projections and ternary branches.
     """
 
     def __init__(self, num_slots: int, channels: int, fiber_dim: int, ternary_slots: int = 4, mlp_hidden: int = 256):
@@ -230,13 +202,13 @@ class BiEquivariantTernaryFFN(nn.Module):
         S = torch.matmul(xf, xf.transpose(-2, -1)) / self.scale_cd  # [B, L, M, M]
         gates = self.gate_mlp(S.reshape(B, L, -1)).view(B, L, M + self.ternary_slots, 1, 1)
 
-        # Odd-order ternary bilinear branch: A @ B^T @ C_m (strictly O(C)xO(D)-equivariant!)
+        # Odd-order ternary bilinear branch: A @ B^T @ C_m (O(C) x O(D)-equivariant).
         abc = self.proj_abc(x)
         A, Bm, Cm = abc.chunk(3, dim=2)  # each [B, L, K, C, D]
         # Stabilize ternary product with Frobenius norm scaling
         ab_t = torch.matmul(A, Bm.transpose(-2, -1)) / math.sqrt(D)  # [B, L, K, C, C]
         ternary = torch.matmul(ab_t, Cm) / math.sqrt(C)              # [B, L, K, C, D]
-        # Soft norm-clipping (bi-invariant!) prevents cubic blow-up
+        # Bi-invariant soft norm clipping to bound cubic magnitude.
         t_norm = torch.sqrt(ternary.pow(2).mean(dim=(-2, -1), keepdim=True) + 1.0)
         ternary = ternary / t_norm
 
@@ -261,14 +233,12 @@ class BiFEGOBlock(nn.Module):
 
 class BiFEGOJEPAPredictor(nn.Module):
     """
-    Bilateral (O(C) x O(d_b))-Equivariant JEPA Predictor.
+    Bilateral (O(C) x O(d_b))-equivariant JEPA predictor.
 
-    Input:  Z' in [B, L, C, D] (or multi-slot [B, L, M_in, C, D])
-    Expand: Creates M_in=1 -> M=num_slots initial bi-equivariant slots using
-            Z'_t and normalized odd-order spectral powers (Z'_t (Z'_t)^T Z'_t, ...)
-            so the network starts with rich multi-slot bi-equivariant representations!
-    Output: Predicted encrypted latent Y' in [B, L, C, D] satisfying
-            BiFEGO(L_u Z R_u) == L_u BiFEGO(Z) R_u EXACTLY!
+    Lifts input Z' in [B, L, C, D] into multi-slot bi-equivariant representations via
+    normalized odd-order spectral powers (Z', Z'(Z')^T Z', Z'((Z')^T Z')^2) and returns
+    predicted encrypted latents Y' in [B, L, C, D] satisfying
+    BiFEGO(L_u Z R_u) = L_u BiFEGO(Z) R_u.
     """
 
     def __init__(
@@ -317,9 +287,9 @@ def svd_spectrum_inversion_attack(
     topk: Tuple[int, ...] = (1, 10),
 ) -> Dict[str, float]:
     """
-    Attack 7 (Strongest Bilateral-Invariant Cryptanalysis): Singular-Value Spectrum Matching.
-    Even under Z' = L_u Z R_u, the vector of singular values sigma(Z') == sigma(Z) is invariant!
-    Matches normalized singular-value spectra against a closed public dictionary.
+    Attack 7: Bilateral-invariant singular-value spectrum matching.
+    Under Z' = L_u Z R_u, the singular-value vector sigma(Z') = sigma(Z) is invariant;
+    matches normalized singular-value spectra against a closed public dictionary.
     """
     s_x = torch.linalg.svdvals(intercepted.float())   # [N, min(C, D)]
     s_r = torch.linalg.svdvals(public_table.float())  # [V, min(C, D)]
@@ -336,8 +306,8 @@ def svd_spectrum_inversion_attack(
 
 class FastBiSlotLinear(nn.Module):
     """
-    Zero-permute slot mixing via direct leading-axis batched GEMM on [B, L, M, C*D].
-    Eliminates 100% of 5D .permute().contiguous() memory copies per block!
+    Zero-permute slot mixing via direct leading-axis batched GEMM on [B, L, M, C*D],
+    avoiding 5D permute/contiguous memory copies per block.
     """
 
     def __init__(self, m_in: int, m_out: int):
@@ -404,10 +374,10 @@ class FastBiAttention(nn.Module):
 
 class FastBiTernaryFFN(nn.Module):
     """
-    Associative Fast Bi-Equivariant Ternary FFN:
-      Uses right-associated A @ (B^T @ C) when C >= D (16x16 intermediate instead of 32x32:
-      4x smaller intermediate VRAM and 2x fewer FLOPs, algebraically IDENTICAL equivariance!)
-      and fused zero-permute FastBiSlotLinear layers.
+    Associative bi-equivariant ternary FFN.
+    Uses right-associated A @ (B^T @ C) when C >= D to form D x D intermediates
+    rather than C x C while preserving identical bilateral equivariance, together
+    with fused zero-permute FastBiSlotLinear projections.
     """
 
     def __init__(self, num_slots: int, channels: int, fiber_dim: int, ternary_slots: int = 4, mlp_hidden: int = 256):
@@ -420,7 +390,7 @@ class FastBiTernaryFFN(nn.Module):
         self.inv_sqrt_d = 1.0 / math.sqrt(fiber_dim)
         self.ternary_slots = ternary_slots
 
-        # Fuse proj_v and proj_abc into ONE single GEMM: M -> M + 3*K!
+        # Fuse proj_v and proj_abc into a single GEMM: M -> M + 3*K.
         self.proj_vabc = FastBiSlotLinear(num_slots, num_slots + ternary_slots * 3)
         self.down = FastBiSlotLinear(num_slots + ternary_slots, num_slots)
 
@@ -447,7 +417,7 @@ class FastBiTernaryFFN(nn.Module):
         abc = vabc[:, :, M:, :].view(B, L, 3, K, C, D)
         A, Bm, Cm = abc[:, :, 0], abc[:, :, 1], abc[:, :, 2]
 
-        # Associative factoring: A @ (B^T @ C) -> [B, L, K, D, D] (16x16 instead of 32x32!)
+        # Associative factoring: A @ (B^T @ C) -> [B, L, K, D, D] when C >= D.
         if C >= D:
             bt_c = torch.matmul(Bm.transpose(-2, -1), Cm) * self.inv_sqrt_c  # [B, L, K, D, D]
             ternary = torch.matmul(A, bt_c) * self.inv_sqrt_d                # [B, L, K, C, D]
@@ -489,12 +459,12 @@ class FastBiFEGOBlock(nn.Module):
 
 class FastBiFEGOJEPAPredictor(nn.Module):
     """
-    Cycle 5 Hardware-Co-Designed Fast-BiFEGO-JEPA Predictor:
-      - Zero-permute batched GEMM slot mixing on [B, L, M, C*D]
-      - Associative right-factored ternary operators A @ (B^T @ C) (4x smaller VRAM, 2x fewer FLOPs)
-      - Right-Gram D x D odd-order spectral lift Z (Z^T Z) instead of C x C
-      - Shared per-forward ALiBi mask across all layers
-      - Native BF16 TensorCore friendly while preserving exact (O(C) x O(D)) bilateral equivariance!
+    Hardware-aligned Fast-BiFEGO-JEPA predictor:
+      - Zero-permute batched GEMM slot mixing on [B, L, M, C*D].
+      - Associative right-factored ternary operators A @ (B^T @ C).
+      - Right-Gram D x D odd-order spectral lift Z (Z^T Z) when C >= D.
+      - Shared per-forward ALiBi bias across all layers.
+      - Compatible with BF16 autocast while preserving (O(C) x O(D)) equivariance.
     """
 
     def __init__(
@@ -537,7 +507,7 @@ class FastBiFEGOJEPAPredictor(nn.Module):
         # z_enc: [B, L, C, D]
         B, L, C, D = z_enc.shape
         CD = C * D
-        # Associative D x D right-Gram spectral lift (16x16 instead of 32x32!)
+        # Associative D x D right-Gram spectral lift when C >= D.
         if C >= D:
             gr = torch.matmul(z_enc.transpose(-2, -1), z_enc) / math.sqrt(C)  # [B, L, D, D]
             z3 = torch.matmul(z_enc, gr) / math.sqrt(D)

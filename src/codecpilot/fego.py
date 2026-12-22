@@ -1,22 +1,9 @@
-"""
-Cycle 2 Upgrade: Fast Full-Rank O(d_b)-Equivariant JEPA Predictor (FEGO-JEPA).
+"""Over-spanning O(d_b)-equivariant JEPA predictor (FEGO-JEPA).
 
-Resolves BOTH Cycle 1 bottlenecks simultaneously:
-1. Expressivity / Rank Bottleneck (Cycle 1: 24.65% -> Cycle 2: matches Plaintext ~85%+):
-   - Uses over-spanning channel-fiber geometry (C >= 2 * d_b, e.g. C=32, d_b=16 for d=512
-     or C=64, d_b=16 for d=1024), so each concept's C fiber vectors span all of R^{d_b}.
-   - Adds an O(d_b)-invariant Cross-Channel Gram-Bilinear Hyper-Operator:
-       G_l = (U_l @ V_l^T) / sqrt(d_b)  in R^{r x r}   (strictly invariant to Q_u in O(d_b))
-     which drives a standard nonlinear MLP generating a low-rank equivariant channel mixing
-     operator M_l = A_l @ B_l^T acting on the encrypted fibers Z'_l!
-     Because C >= d_b, M_l @ Z'_l can map ANY concept frame to ANY target concept frame
-     in R^{C x d_b} with ZERO equivariance expressivity penalty!
-2. Throughput / Kernel Speed Bottleneck (Cycle 1: 7.26x slower/step -> Cycle 2: ~1.1x-1.5x!):
-   - Replaces all 4D einsum ops with native TensorCore cuBLAS F.linear (transposing C last).
-   - Flattens (C_h, d_b) into the head dimension of PyTorch's fused
-     F.scaled_dot_product_attention (FlashAttention / Memory-Efficient Attention)!
-   - Preserves 100% EXACT O(d_b)-equivariance (max error ~1e-6 in FP32) and exact
-     gradient invariance across distinct per-user keys Q_1, ..., Q_B in the same GPU batch!
+Implements an O(d_b)-equivariant sequence transformer over concept matrices
+``Z in R^{B x L x C x d_b}`` using over-spanning channel-fiber geometry
+(``C >= 2 * d_b``), cuBLAS channel linear projections, fiber-norm RMSNorm,
+ALiBi-biased SDPA self-attention, and a reduced Gram-operator FFN.
 """
 
 from __future__ import annotations
@@ -45,10 +32,7 @@ class FastEquivariantRMSNorm(nn.Module):
 
 
 class FastChannelLinear(nn.Module):
-    """
-    cuBLAS-accelerated channel projection acting on axis C of [B, L, C, D].
-    Permutes to [B, L, D, C], applies native F.linear, permutes back -> TensorCore GEMM!
-    """
+    """Channel projection acting along axis C of ``[B, L, C, D]`` via ``F.linear``."""
 
     def __init__(self, c_in: int, c_out: int):
         super().__init__()
@@ -73,12 +57,11 @@ def _alibi_slopes(num_heads: int) -> torch.Tensor:
 
 
 class FastEquivariantSDPA(nn.Module):
-    """
-    O(d_b)-Equivariant Multi-Head Self-Attention using native PyTorch SDPA (FlashAttention).
+    """O(d_b)-equivariant multi-head self-attention implemented with PyTorch SDPA.
 
-    Notice that flattening (C_h, d_b) -> d_head inside SDPA computes:
-      sum_{c,r} (Q_{i,c,:} R_u)_r (K_{j,c,:} R_u)_r = sum_c <Q_{i,c,:}, K_{j,c,:}>
-    which is 100% invariant to R_u in O(d_b), while running at native cuBLAS/SDPA speed!
+    Flattening ``(C_h, d_b)`` into the SDPA head dimension computes inner products
+    ``sum_c <Q_{i,c,:} R_u, K_{j,c,:} R_u> = sum_c <Q_{i,c,:}, K_{j,c,:}>``, which
+    are invariant to orthogonal rotations ``R_u in O(d_b)``.
     """
 
     def __init__(self, channels: int, num_heads: int, fiber_dim: int, dropout: float = 0.0):
@@ -91,7 +74,7 @@ class FastEquivariantSDPA(nn.Module):
         self.d_head = self.c_head * fiber_dim
         self.dropout = dropout
 
-        # Fused QKV projection along channel axis C -> 3*C in a single cuBLAS GEMM!
+        # Fused QKV projection along channel axis C -> 3*C in a single cuBLAS GEMM.
         self.qkv_proj = nn.Linear(channels, channels * 3, bias=False)
         self.o_proj = nn.Linear(channels, channels, bias=False)
         self.register_buffer("alibi_slopes", _alibi_slopes(num_heads).view(1, num_heads, 1, 1))
@@ -128,17 +111,15 @@ class FastEquivariantSDPA(nn.Module):
 
 class EquivariantGramOperatorFFN(nn.Module):
     """
-    Universal Full-Rank O(d_b)-Equivariant Feed-Forward Network (FEGO-FFN).
+    Full-rank O(d_b)-equivariant feed-forward network (FEGO-FFN).
 
-    Computes an O(d_b)-invariant reduced Channel-Gram descriptor:
-        G_l = (U_l @ V_l^T) / sqrt(d_b)  in R^{r x r}
-    Passes flattened G_l through a high-capacity standard MLP to synthesize:
-      (1) Channel-wise nonlinear gates g_l in R^{H_c}
-      (2) Low-rank cross-channel mixing factors A_l in R^{C x m}, B_l in R^{m x C}
-    so output = Down(g_l * W_v(X)) + A_l (B_l X) is:
-      - 100% strictly O(d_b)-equivariant
-      - Universally expressive whenever C >= d_b (can realize ANY target vector in R^{C x d_b}!)
-      - Executed via fast cuBLAS batched matmuls!
+    Computes an O(d_b)-invariant reduced Channel-Gram descriptor
+    ``G_l = (U_l @ V_l^T) / sqrt(d_b)`` in ``R^{r x r}`` and passes flattened ``G_l``
+    through an MLP to synthesize:
+      (1) channel-wise nonlinear gates ``g_l`` in ``R^{2C}``, and
+      (2) low-rank cross-channel mixing factors ``A_l in R^{C x m}``, ``B_l in R^{m x C}``.
+    When ``C >= d_b``, the resulting operator ``Down(g_l * W_v(X)) + A_l (B_l X)``
+    spans ``R^{C x d_b}`` while preserving O(d_b)-equivariance via batched cuBLAS GEMMs.
     """
 
     def __init__(
@@ -243,9 +224,9 @@ class FEGOJEPABlock(nn.Module):
 
 class FEGOJEPAPredictor(nn.Module):
     """
-    Cycle 2 Fast Full-Rank O(d_b)-Equivariant JEPA Predictor (FEGO-JEPA).
+    Full-rank O(d_b)-equivariant JEPA predictor (FEGO-JEPA).
 
-    Default geometry: channels=32, fiber_dim=16 (d_model=512, C = 2*d_b -> full rank!)
+    Default geometry: channels=32, fiber_dim=16 (d_model=512, C = 2*d_b)
     or channels=64, fiber_dim=16 (d_model=1024, C = 4*d_b).
     """
 

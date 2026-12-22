@@ -1,22 +1,19 @@
-"""
-Comprehensive Cryptanalysis & Embedding Inversion Attack Suite for CODECpilot.
+"""Embedding inversion and relational cryptanalysis evaluation suite.
 
-Implements 5 realistic honest-but-curious cloud server adversaries:
-1. Direct Cosine Nearest-Neighbor Inversion Attack (Cosine EIA):
-   Matches intercepted embeddings against a known public embedding table.
-2. Element-Wise Differential Nearest Neighbor (EDNN, EMNLP):
-   Exploits pairwise coordinate differences to defeat glide-reflections/shifts.
-3. Permutation-Breaking / Spectral Sorting Attack (inspired by Hidden No More, arXiv:2505.18332):
-   Attempts to invert dimension permutations using marginal statistics / variance ordering.
-4. Learned Neural Inversion Decoder (Supervised Shadow-Model Attack):
-   Adversary trains an MLP decoder on plaintext (embedding -> token/class) and evaluates
-   recovery on intercepted encrypted embeddings (with and without adaptive retraining).
-5. Second-Order Gram-Matrix Relational Matching Attack (Orthogonal-Specific Cryptanalysis!):
-   CRITICAL: Orthogonal transforms preserve inner products <z_i Q, z_j Q> == <z_i, z_j>.
-   This strong adversary computes the N x N Gram matrix G_enc = Z_enc Z_enc^T and tries
-   to align it with a public reference Gram matrix G_pub via spectral/Sinkhorn matching!
-   We evaluate how (a) Session Key Rotation, (b) Concept-Chunking, and (c) Isotropic
-   Gaussian DP Noise (sigma) degrade even this strongest second-order attack!
+Implements six honest-but-curious server-side inversion attacks:
+1. Direct Cosine Nearest-Neighbor Inversion (Cosine EIA): matches intercepted
+   embeddings against a public reference table.
+2. Element-Wise Differential Nearest Neighbor (EDNN): matches sorted coordinate
+   differentials against a public table.
+3. Permutation-Breaking / Marginal Rank Alignment: aligns feature dimensions by
+   empirical marginal standard deviation before cosine lookup.
+4. Learned Neural Inversion Decoder (Shadow-Model MLP): trains an MLP classifier
+   on plaintext embeddings and evaluates recovery on intercepted embeddings.
+5. Second-Order Gram-Matrix Relational Matching: computes the N x N sample Gram
+   matrix ``G_enc = X_enc X_enc^T`` and aligns row-wise sorted Gram spectra to a
+   reference Gram matrix via Hungarian assignment.
+6. Single-Sample Channel-Gram Fingerprinting: matches the internal C x C channel
+   Gram matrix ``Z' (Z')^T`` against a closed public concept table.
 """
 
 from __future__ import annotations
@@ -71,7 +68,7 @@ def ednn_inversion_attack(
     """
     x = flatten_concepts(intercepted).float()
     ref = flatten_concepts(public_table).float()
-    # Sort coordinates descending (permutation-invariant fingerprint!)
+    # Sort coordinates descending (permutation-invariant fingerprint).
     x_sorted, _ = torch.sort(x, dim=-1, descending=True)
     r_sorted, _ = torch.sort(ref, dim=-1, descending=True)
     # Differential features
@@ -96,10 +93,10 @@ def permutation_unscramble_attack(
     true_ids: torch.Tensor,
 ) -> Dict[str, float]:
     """
-    Attack 3: Permutation-Breaking Attack (Hidden No More style).
+    Attack 3: Permutation-Breaking Attack.
     Aligns intercepted feature dimensions to plaintext feature dimensions by matching
-    per-dimension variance/mean/kurtosis rank orders, then performs Cosine NN lookup.
-    Breaks naive permutation encryption with high accuracy, but fails on dense O(d_b) rotation!
+    per-dimension variance rank orders, then performs Cosine NN lookup.
+    Recovers naive permutation encryption but not dense O(d_b) orthogonal rotations.
     """
     x = flatten_concepts(intercepted).float()
     pub = flatten_concepts(public_samples).float()
@@ -174,20 +171,14 @@ def gram_matrix_relational_attack(
     max_n: int = 128,
 ) -> Dict[str, float]:
     """
-    Attack 5 (Strongest Orthogonal Cryptanalysis): Gram-Matrix Spectral & Degree Alignment.
+    Attack 5: Second-Order Gram-Matrix Spectral & Degree Alignment.
 
     Because Q_u in O(d_b) preserves inner products (<z_i Q_u, z_j Q_u> == <z_i, z_j>),
-    an adversary who observes a large batch of N embeddings from a SINGLE session using
-    a FIXED key Q_u AND possesses an identical/closely matched public corpus can compute:
+    an adversary observing a batch of N embeddings from a single session under a fixed
+    key Q_u with access to a matched reference corpus can compute:
       G_enc = X_enc X_enc^T   vs.   G_pub = X_pub X_pub^T
-    and solve a Graph Matching / Quadratic Assignment proxy (sorted row-signature + spectral
-    embedding Hungarian matching) to recover sample identities!
-
-    Note:
-      - Under exact noiseless same-corpus conditions (worst-case oracle!), Gram matching
-        can recover a nontrivial fraction of items!
-      - Under realistic corpus mismatch + Concept-Chunking + small isotropic DP noise sigma
-        + per-session key rotation, Gram-matrix matching collapses sharply.
+    and solve a Hungarian assignment over sorted row-wise Gram spectra to estimate
+    sample identities.
     """
     x_enc = flatten_concepts(intercepted).float().cpu()[:max_n]
     x_pub = flatten_concepts(public_reference).float().cpu()[:max_n]
@@ -199,7 +190,7 @@ def gram_matrix_relational_attack(
     g_enc = (F.normalize(x_enc, dim=-1) @ F.normalize(x_enc, dim=-1).T).numpy()
     g_pub = (F.normalize(x_pub, dim=-1) @ F.normalize(x_pub, dim=-1).T).numpy()
 
-    # Row-wise sorted Gram spectrum fingerprint (strictly invariant to Q_u AND row order!)
+    # Row-wise sorted Gram spectrum fingerprint (invariant to Q_u and row order).
     sig_enc = np.sort(g_enc, axis=1)
     sig_pub = np.sort(g_pub, axis=1)
 
@@ -228,14 +219,12 @@ def channel_gram_inversion_attack(
     topk: Tuple[int, ...] = (1, 10),
 ) -> Dict[str, float]:
     """
-    Attack 6 (FEGO/Orthogonal-Specific Single-Sample Attack): Channel-Gram Fingerprint EIA.
+    Attack 6: Single-Sample Channel-Gram Fingerprint EIA.
 
-    For a single concept tensor Z' = Z @ Q_u in R^{C x d_b}, its internal C x C channel
+    For a concept tensor Z' = Z @ Q_u in R^{C x d_b}, its internal C x C channel
     Gram matrix G' = Z' (Z')^T = Z Z^T is invariant to right-multiplication by Q_u in O(d_b).
-    If the adversary possesses a closed public concept dictionary {Z^(v)}, they can match
-    the normalized C x C Gram matrix of each intercepted concept against the dictionary!
-    Mitigated by: (a) open-vocabulary K-token concept chunking (|V|^K >> 10^70),
-    (b) Stiefel/channel-Gram whitening regularization, and (c) isotropic DP noise sigma.
+    An adversary with a closed public concept dictionary {Z^(v)} matches the normalized
+    C x C Gram matrix of each intercepted concept against the dictionary.
     """
     # intercepted: [N, C, D], public_table: [V, C, D]
     x = intercepted.float()

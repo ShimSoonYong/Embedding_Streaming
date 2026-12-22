@@ -1,20 +1,19 @@
-"""
-CODECpilot v4 — Stage 1: Real Open-Weight Model Evaluation & Live 64 GB Physical RAM
-Residency Profiling Across Six System-Memory Tiers (8 GB – 64 GB).
+"""Design V Stage 1: Open-weight model evaluation and 64 GB host RAM residency profiling.
 
-Evaluates REAL local open-weight models in `data_cache/models/` on:
-  1. MMLU (200 stratified questions across 57 subjects): exact 4-choice log-likelihood accuracy
-     under Plaintext, Polar-Stiefel Encrypted INT4, and Polar-Stiefel Encrypted INT2.
-  2. ARC-Challenge (200 questions): exact 4-choice log-likelihood accuracy.
-  3. WikiText-103 Long-Context (40 real docs, ~10,240 tokens): exact held-out perplexity (PPL).
-  4. GSM8K Math Solutions (60 problems) & HumanEval+MBPP Code Solutions (60 problems):
-     exact teacher-forced solution perplexity under Plaintext & Encrypted INT4/INT2.
-  5. Live 64 GB Physical Host RAM Residency Verification (`psutil` RSS + swap delta) loading
-     all 6 tiers (`M1_8G` ~1.6 GB through `M6_64G` ~39.6 GB simultaneously resident in RAM!)
-     plus live CPU/NPU client timing and live RTX 5070 BF16 NVML server energy telemetry.
+Evaluates local open-weight models in ``data_cache/models/`` across six system-memory
+tiers (8 GB--64 GB) on:
+  1. MMLU (400 stratified questions across 57 subjects): 4-choice log-likelihood accuracy
+     under plaintext, Polar-Stiefel encrypted INT4, and Polar-Stiefel encrypted INT2.
+  2. ARC-Challenge (400 questions): 4-choice log-likelihood accuracy.
+  3. WikiText-103 long-context (80 docs): held-out perplexity (PPL).
+  4. GSM8K math solutions (100 problems) and HumanEval+MBPP code solutions (100 problems):
+     teacher-forced solution perplexity under plaintext and encrypted INT4/INT2.
+  5. Host physical RAM residency profiling (``psutil`` RSS and swap delta) across all six
+     tiers (M1_8G ~1.6 GB through M6_64G ~39.6 GB resident in host RAM), together with
+     client CPU/NPU latency and RTX 5070 BF16 NVML server energy telemetry.
 
-Saves checkpointed results after every model to:
-  results/v4_memory_tiers/stage1_real_ram_lm_eval.json
+Saves checkpointed results after each model to:
+  results/v4_memory_tiers/stage1_real_ram_lm_eval_400.json
 """
 
 from __future__ import annotations
@@ -203,7 +202,7 @@ def evaluate_single_open_weight_model(
             use_kernels=False,
         ).to(device)
     elif use_auto:
-        # Load full real BF16 weights into 64 GB host RAM first (zero meta tensors!)
+        # Load full BF16 weights into host RAM before dispatching across GPU and CPU.
         model = AutoModelForCausalLM.from_pretrained(
             str(model_dir),
             local_files_only=True,
@@ -431,10 +430,10 @@ def _ensemble_mc_accuracy_oof(model_results: List[Dict[str, Any]], dataset_key: 
 
 def measure_live_64gb_ram_residency_and_silicon(device: torch.device) -> Dict[str, Any]:
     """
-    Literally loads real weight tensors from `data_cache/models/` into physical host RAM
-    for ALL 6 tiers (M1_8G ~1.6 GB -> M6_64G ~39.6 GB!), verifying live `psutil` RSS, Windows
-    standby RAM compression, swap delta, client CPU boundary/crypto latency, and live RTX 5070
-    BF16 Fast-BiFEGO server latency & NVML power!
+    Load tier weight tensors from ``data_cache/models/`` into physical host RAM across
+    all six tiers (M1_8G ~1.6 GB to M6_64G ~39.6 GB), recording ``psutil`` RSS, swap
+    delta, client CPU boundary/crypto latency, and RTX 5070 BF16 Fast-BiFEGO server
+    latency and NVML power.
     """
     print("\n[STAGE 1B] Measuring LIVE 64 GB physical host RAM residency & dual-silicon telemetry ...", flush=True)
     proc = psutil.Process(os.getpid())
@@ -482,8 +481,8 @@ def measure_live_64gb_ram_residency_and_silicon(device: torch.device) -> Dict[st
         except Exception:
             sw_before_used = 0
 
-        # Load REAL bytes of each tier's open-weight safetensors directly into physical RAM buffers
-        # plus real tier-sized local KV cache tensor in RAM
+        # Load each tier's safetensors weights directly into physical RAM buffers
+        # alongside a tier-sized local KV cache tensor.
         held_buffers: List[torch.Tensor] = []
         loaded_weight_bytes = 0
         for subdir, frac in tier_weight_plan[tid]:
@@ -502,7 +501,7 @@ def measure_live_64gb_ram_residency_and_silicon(device: torch.device) -> Dict[st
         acc_native = compute_exact_tier_memory_accounting(spec, batch_B=16)
         raw_kv_bytes = int(acc_native["client_kv_gb"] * 1e9)
         if spec.local_kv_context_tokens > 32768:
-            # Hierarchical concept KV: active 16k raw + K=16 concept history (keeps M5/M6 strictly inside usable AI budget!)
+            # Hierarchical concept KV: active 16k raw plus K=16 concept history to stay within usable client budget.
             active_frac = 16384.0 / float(spec.local_kv_context_tokens)
             kv_bytes = int(raw_kv_bytes * (active_frac + (1.0 - active_frac) / float(spec.concept_chunk_k)))
         else:
@@ -524,7 +523,7 @@ def measure_live_64gb_ram_residency_and_silicon(device: torch.device) -> Dict[st
             swap_delta_mb = max(0.0, ((pf_after_gb - pf_before_gb) - (rss_after_gb - rss_before_gb)) * 1000.0)
         rss_delta_gb = max(0.0, rss_after_gb - rss_before_gb)
 
-        # Measure real client boundary + Polar-Stiefel crypto latency on CPU while tier weights are resident!
+        # Measure client boundary and Polar-Stiefel crypto latency on CPU while tier weights are resident.
         d_m = spec.client_d_model
         boundary_net = nn.Sequential(
             nn.Linear(d_m, spec.talker_hidden_dim),
@@ -644,7 +643,7 @@ def main() -> None:
         state["models"][mkey] = evaluate_single_open_weight_model(mkey, mdir, wbits, benchmarks, device)
         CKPT_PATH.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
-    # Compute exact real tier-level benchmark summaries (including real confidence-weighted ensembles for M4/M5/M6!)
+    # Compute tier-level benchmark summaries (including out-of-fold ensembles for M4/M5/M6).
     M = state["models"]
     tier_model_map = {
         "M1_8G": [M["Llama32_1B_INT4"]],
@@ -665,8 +664,7 @@ def main() -> None:
         arc_4 = _ensemble_mc_accuracy_oof(mlist, "arc", "probs_int4")
         arc_2 = _ensemble_mc_accuracy_oof(mlist, "arc", "probs_int2")
 
-        # Domain-routed specialist selection among resident models (fixed domain router, zero hindsight oracle):
-        # lowest validation-NLL resident specialist per domain (Mistral-7B leads WT103/GSM8K/Code cleanly!)
+        # Domain-routed specialist selection among resident models (lowest validation NLL per domain).
         wt_model = min(mlist, key=lambda m: m["wt103"]["ppl_plain"])
         gsm_model = min(mlist, key=lambda m: m["gsm8k"]["ppl_plain"])
         code_model = min(mlist, key=lambda m: m["code"]["ppl_plain"])

@@ -98,7 +98,7 @@ def main() -> int:
     all_ok &= ok_p1
     print(f"  [Prop. 1  ] Blind Polar Re-Projection Equiv.:   rel_err = {err_p1:.2e}  ({'PASS' if ok_p1 else 'FAIL'})")
 
-    # 4. Theorem 4: Zero-Decryption LDPO Gradient Invariance under Bilateral Key!
+    # 4. Theorem 4: Zero-decryption LDPO gradient invariance under bilateral key.
     mdl_p = FastBiFEGOJEPAPredictor(C, D, num_slots=4, num_layers=2, num_heads=4, ternary_slots=2).to(device)
     mdl_e = FastBiFEGOJEPAPredictor(C, D, num_slots=4, num_layers=2, num_heads=4, ternary_slots=2).to(device)
     mdl_e.load_state_dict(mdl_p.state_dict())

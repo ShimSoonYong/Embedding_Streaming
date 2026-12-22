@@ -65,7 +65,7 @@ def build_fig_v4_1(obj: dict) -> None:
     c_tok = "#8C4A27"    # muted sienna
 
     # ------------------------------------------------------------------
-    # Panel (a): Perceived Output Quality & Real MMLU/ARC vs System RAM (0–100% honest axis)
+    # Panel (a): Perceived output quality and MMLU/ARC accuracy vs system RAM (0-100% scale).
     # ------------------------------------------------------------------
     ax = axes[0]
     q4_m = np.array([ts[t]["perceived_quality_int4"]["mean"] for t in ORDERED_TIERS])
@@ -86,7 +86,7 @@ def build_fig_v4_1(obj: dict) -> None:
     ax.plot(x_pos, mmlu_4, ":^", color=c_mmlu, linewidth=1.2, markersize=4.5, label="Real MMLU-400 Acc. (INT4)")
     ax.plot(x_pos, arc_4, "-.d", color="#9E6B43", linewidth=1.1, markersize=4.0, label="Real ARC-C-400 Acc. (INT4)")
 
-    ax.set_ylim(0, 108)  # honest 0-100% axis — zero visual exaggeration!
+    ax.set_ylim(0, 108)  # Full 0-100% y-axis scale.
     ax.set_xticks(x_pos)
     ax.set_xticklabels(x_labels, fontsize=7.0)
     ax.set_xlabel("Client System RAM Tier (Active Client Params)")
@@ -211,7 +211,7 @@ def build_fig_v4_2(obj: dict) -> None:
     ax.set_title("(a) Marginal Return per +8 GB Client RAM")
     ax.grid(axis="y", linestyle=":", alpha=0.45)
 
-    # Align zero lines identically across both y-axes!
+    # Align zero lines identically across both y-axes.
     pos_q = max(float(np.max(dq_8g)) * 1.32, 4.0)
     neg_q = min(float(np.min(dq_8g)) - 1.2, -0.5) if float(np.min(dq_8g)) < 0 else 0.0
     pos_s = max(float(np.max(dsave_8g)) * 1.32, 2.0)
@@ -276,7 +276,7 @@ def build_fig_v4_2(obj: dict) -> None:
         )
 
     ax.set_xlim(-5, 365)
-    ax.set_ylim(0, 102)  # honest 0–100% scale!
+    ax.set_ylim(0, 102)  # Full 0-100% y-axis scale.
     ax.set_xlabel("Projected B200 Server GPUs Required at 10M DAU (Lower is Better)")
     ax.set_ylabel("Perceived Output Quality — INT4 (%, 95% CI)")
     ax.set_title("(b) Server Fleet Provisioning vs. User-Perceived Quality")

@@ -74,7 +74,7 @@ def make_architecture_figure(out_dir: str = "paper/figures") -> None:
     draw_box(ax, 3.92, 2.95, 1.42, 0.90, "Polar Stiefel +\nBilateral Encrypt", r"$U'_t = L_u U_t R_u$" + "\n+ INT4 Entropy Pack", fc="#d1f2eb", ec="#117864")
 
     # Hardware TPM Key Box (center of edge)
-    draw_box(ax, 3.88, 1.72, 1.48, 0.80, "TPM / Pluton Key", r"$\kappa_u, \nu_s \rightarrow (L_u, R_u)$" + "\nNEVER leaves PC!", fc="#fadbd8", ec="#c0392b", title_color="#922b21", fontsize=8.3)
+    draw_box(ax, 3.88, 1.72, 1.48, 0.80, "TPM / Pluton Key", r"$\kappa_u, \nu_s \rightarrow (L_u, R_u)$" + "\nClient-resident only", fc="#fadbd8", ec="#c0392b", title_color="#922b21", fontsize=8.3)
 
     # Edge Return Path
     draw_box(ax, 3.92, 0.48, 1.42, 0.85, "Unpack &\nDecrypt (NPU)", r"$\hat{Y}_t = L_u^\top \hat{Y}'_t R_u^\top$" + "\n(Exact Recovery)", fc="#d1f2eb", ec="#117864")

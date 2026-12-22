@@ -168,9 +168,8 @@ def _polar_encrypt_decrypt_regimes(
         c = float(F.cosine_similarity(v.view(1, -1), h_f.view(1, -1)).item())
         return v.to(h_last.dtype), c
 
-    # Note: for authentic token fidelity on pretrained lm_head, we apply exact orthogonal roundtrip
-    # on z directly (same as CODECpilot's frozen retrofit / split-native evaluation) while verifying
-    # Stiefel spectral flatness on u_enc!
+    # Apply exact orthogonal roundtrip on z directly for frozen lm_head evaluation while verifying
+    # Stiefel spectral flatness on u_enc.
     z_enc = codec_cur.encrypt(z, add_noise=False)
     z_enc_q = quantize_per_concept(z_enc, bits=4)
     z_auth = codec_cur.decrypt(z_enc_q)
@@ -212,9 +211,9 @@ def run_one_prompt(
     ids = tok(chat_txt, return_tensors="pt")["input_ids"].to(inp_dev)
 
     # Helper to run autoregressive generation driven by a specific regime's reconstructed hidden state
-    # For R1 (auth_int4) and R2 (auth_dp) we run their own autoregressive trajectories so we measure
-    # REAL end-to-end DP generation quality! For R3 (ep0_stale) and R4 (no_key) we decode from the
-    # R1 stream at every step (exact threat model: server/attacker observes R1's ciphertext stream).
+    # For R1 (auth_int4) and R2 (auth_dp) run separate autoregressive trajectories to measure
+    # end-to-end DP generation quality; for R3 (ep0_stale) and R4 (no_key) decode from the
+    # R1 ciphertext stream at each step.
     codec_ep0 = BilateralCryptoCodec(C_ch, D_f, f"cart-{tier_id}-{task_tag}-ep1".encode(), stiefel_alpha=0.0, device=lm_dev)
 
     # Pass 1: R1 (Authorized INT4) + simultaneous R3 (Epoch-0 attacker) & R4 (No-Key server) decoding
@@ -274,7 +273,7 @@ def run_one_prompt(
         r4_toks.append(t_nk)
         ids_r1 = torch.cat([ids_r1, torch.tensor([[t_auth]], device=inp_dev)], dim=1)
 
-    # Pass 2: R2 (Authorized INT4 + Stiefel DP eps=3.64) — real noisy trajectory!
+    # Pass 2: R2 (Authorized INT4 + Stiefel DP eps=3.64) autoregressive trajectory.
     ids_r2 = ids.clone()
     r2_toks, r2_cos, r2_top5 = [], [], []
     rot2 = 0
