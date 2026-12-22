@@ -1,10 +1,10 @@
 """
 CODECpilot v2 — Pre-Registered Design IV:
-Drop-In CODECpilot Retrofit of Existing Frozen Pretrained Western Frontier Models
+Drop-In CODECpilot Retrofit of Existing Frozen Pretrained Frontier Models
 via Client CPU/iNPU Split Encoder-Decoder Offloading & Bilateral Encryption.
 
 Replicated 4 x 4 Latin Square Design (N = 48, df_error = 36):
-  - Row Block (4 Frozen Pretrained Western Frontier LLMs):
+  - Row Block (4 Frozen Pretrained Frontier LLMs):
       F1: Meta      (facebook/opt-1.3b, 1.3B)
       F2: Microsoft (microsoft/Phi-4-mini-instruct, 3.8B)
       F3: Mistral   (mistralai/Ministral-3-3B-Instruct-2512-BF16, 3.0B)
@@ -22,7 +22,7 @@ Measures real cut-layer early->late hidden state distillation + real Intel CPU/N
 split offload latency + live RTX 5070 NVML energy + live 5-attack cryptanalysis on
 the actual cut-layer wire tensors, analyzed via exact Type-III MANOVA + 10k-PERMANOVA.
 
-Output: results/western_doe/design4_retrofit_4x4_manova.json
+Output: results/doe_retrofit/design4_retrofit_4x4_manova.json
 """
 
 from __future__ import annotations
@@ -61,9 +61,9 @@ from scripts.eval_utils import (
     quantize_sim,
 )
 
-EXTRACT_DIR = ROOT / "data_cache" / "western_extracted"
-RETRO_DIR = ROOT / "data_cache" / "western_retrofit"
-OUT_DIR = ROOT / "results" / "western_doe"
+EXTRACT_DIR = ROOT / "data_cache" / "extracted"
+RETRO_DIR = ROOT / "data_cache" / "retrofit"
+OUT_DIR = ROOT / "results" / "doe_retrofit"
 RETRO_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -78,7 +78,7 @@ def extract_cut_layer_pairs(
 ) -> Dict[str, Any]:
     """
     Extract REAL (early cut-layer h^(1), final pre-lm_head h^(last)) hidden-state
-    pairs from each frozen Western frontier LLM, PLUS measure real Client CPU/iNPU
+    pairs from each frozen frontier LLM, PLUS measure real Client CPU/iNPU
     split encoder+decoder offload latency!
     """
     meta_path = RETRO_DIR / f"{llm_key}_retrofit_meta.json"
@@ -352,15 +352,16 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("=== CODECpilot v2 Design IV: Drop-In Frozen Frontier Model Retrofit 4x4 Latin Square MANOVA ===")
 
-    manifest = json.loads((ROOT / "data_cache" / "western_frontier_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((ROOT / "data_cache" / "frontier_manifest.json").read_text(encoding="utf-8"))
+    llm_roster = manifest.get("llms") or next(v for k, v in manifest.items() if k.endswith("_llms"))
     d1_tel = {
         m["local_name"]: json.loads((EXTRACT_DIR / f"{m['local_name']}_telemetry.json").read_text(encoding="utf-8"))
-        for m in manifest["western_llms"]
+        for m in llm_roster
         if (EXTRACT_DIR / f"{m['local_name']}_telemetry.json").exists()
     }
-    # Select the 4 decoder-only frozen Western frontier LLMs (Meta, Microsoft, Mistral, OpenAI)
-    target_llms = [m for m in manifest["western_llms"] if m["local_name"] in ("meta_llama32_1b", "ms_phi4_mini", "mistral_3b", "openai_gpt2_large")]
-    assert len(target_llms) == 4, f"Expected 4 decoder-only Western LLMs, found {[m['local_name'] for m in target_llms]}"
+    # Select the 4 decoder-only frozen frontier LLMs (Meta, Microsoft, Mistral, OpenAI)
+    target_llms = [m for m in llm_roster if m["local_name"] in ("meta_llama32_1b", "ms_phi4_mini", "mistral_3b", "openai_gpt2_large")]
+    assert len(target_llms) == 4, f"Expected 4 decoder-only Open-Weight LLMs, found {[m['local_name'] for m in target_llms]}"
 
     all_benches = load_frontier_texts(max_per_bench=160)
     bench_names = ["MMLU", "GSM8K", "Code_HE_MBPP", "ARC_Challenge"]

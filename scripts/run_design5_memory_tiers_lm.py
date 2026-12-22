@@ -2,7 +2,7 @@
 CODECpilot v4 — Stage 1: Real Open-Weight Model Evaluation & Live 64 GB Physical RAM
 Residency Profiling Across Six System-Memory Tiers (8 GB – 64 GB).
 
-Evaluates REAL local open-weight models in `data_cache/western_models/` on:
+Evaluates REAL local open-weight models in `data_cache/models/` on:
   1. MMLU (200 stratified questions across 57 subjects): exact 4-choice log-likelihood accuracy
      under Plaintext, Polar-Stiefel Encrypted INT4, and Polar-Stiefel Encrypted INT2.
   2. ARC-Challenge (200 questions): exact 4-choice log-likelihood accuracy.
@@ -49,7 +49,7 @@ from codecpilot.memory_tiers import (
     compute_exact_tier_memory_accounting,
 )
 
-MODELS_DIR = ROOT / "data_cache" / "western_models"
+MODELS_DIR = ROOT / "data_cache" / "models"
 DATA_DIR = ROOT / "data_cache" / "frontier_datasets"
 OUT_DIR = ROOT / "results" / "v4_memory_tiers"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -431,7 +431,7 @@ def _ensemble_mc_accuracy_oof(model_results: List[Dict[str, Any]], dataset_key: 
 
 def measure_live_64gb_ram_residency_and_silicon(device: torch.device) -> Dict[str, Any]:
     """
-    Literally loads real weight tensors from `data_cache/western_models/` into physical host RAM
+    Literally loads real weight tensors from `data_cache/models/` into physical host RAM
     for ALL 6 tiers (M1_8G ~1.6 GB -> M6_64G ~39.6 GB!), verifying live `psutil` RSS, Windows
     standby RAM compression, swap delta, client CPU boundary/crypto latency, and live RTX 5070
     BF16 Fast-BiFEGO server latency & NVML power!

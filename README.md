@@ -120,8 +120,7 @@ Embedding_Streaming/
 ├── DESIGN_OF_EXPERIMENTS_V3.md      # Pre-registered Designs I-IV protocol
 ├── DESIGN_OF_EXPERIMENTS_V4_MEMORY_TIERS.md  # Pre-registered Design V protocol
 ├── .github/workflows/ci.yml         # Automated GitHub Actions CI verification pipeline
-├── Containerfile & docker-compose.yml        # CUDA 12.8 + uv virtualization setup
-└── legacy/                          # Archived legacy scripts (GUI prototype, old downloaders)
+└── Containerfile & docker-compose.yml        # CUDA 12.8 + uv virtualization setup
 ```
 
 ---

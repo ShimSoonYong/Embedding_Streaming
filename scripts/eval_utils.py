@@ -28,8 +28,8 @@ from codecpilot.bifego import stiefel_soft_whiten
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data_cache" / "frontier_datasets"
-MODELS_DIR = ROOT / "data_cache" / "western_models"
-MM_EXTRACT_DIR = ROOT / "data_cache" / "western_mm_extracted"
+MODELS_DIR = ROOT / "data_cache" / "models"
+MM_EXTRACT_DIR = ROOT / "data_cache" / "mm_extracted"
 
 
 class NVMLPowerSampler:

@@ -23,7 +23,7 @@ from datasets import Audio, load_dataset
 from huggingface_hub import HfApi, snapshot_download
 
 ROOT = Path(__file__).resolve().parent.parent
-MODELS_DIR = ROOT / "data_cache" / "western_models"
+MODELS_DIR = ROOT / "data_cache" / "models"
 DATA_DIR = ROOT / "data_cache" / "frontier_datasets"
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -226,7 +226,7 @@ def verify_new_models() -> List[Dict[str, Any]]:
         ("mistral_7b_v03", True, False),
         ("meta_llama32_1b_real", False, False),
     ]
-    print("\n=== Verifying Live CUDA Forward & Generate on New Western Frontier Models ===")
+    print("\n=== Verifying Live CUDA Forward & Generate on Open-Weight Frontier Models ===")
     for name, use_4bit, is_mistral3 in specs:
         p = MODELS_DIR / name
         if not (p.exists() and (p / "config.json").exists()):

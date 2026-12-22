@@ -52,7 +52,7 @@ from codecpilot.stats import (
 )
 
 V3_EXT = ROOT / "data_cache" / "v3_extracted"
-MM_EXT = ROOT / "data_cache" / "western_mm_extracted"
+MM_EXT = ROOT / "data_cache" / "mm_extracted"
 OUT_DIR = ROOT / "results" / "v4_memory_tiers"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 STAGE1_PATH = OUT_DIR / "stage1_real_ram_lm_eval_400.json"
@@ -129,7 +129,7 @@ def _load_tier_multimodal_dataset(tier_id: str) -> Tuple[torch.Tensor, torch.Ten
     tier's real encoder ensemble size (1 -> 2 -> 3 -> 4 -> 5 -> 7 encoders).
     Returns (X: [N, d_mm], y: [N]).
     """
-    # Load all 4 western multimodal encoder feature files on OxfordPets + ESC50
+    # Load all 4 multimodal encoder feature files on OxfordPets + ESC50
     def _pair(prefix: str, ds: str) -> Tuple[torch.Tensor, torch.Tensor]:
         obj = torch.load(MM_EXT / f"{prefix}_{ds}.pt", weights_only=False)
         feats, labels = obj[0].float(), obj[1].long()  # [N, L, d]

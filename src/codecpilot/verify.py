@@ -155,7 +155,7 @@ def main() -> int:
         _ = json.loads(fp.read_text(encoding="utf-8"))
         valid_json += 1
     print(f"  [Artifacts] Validated {valid_json} cycle summary JSON files: {', '.join(found_cycles)}")
-    doe_dir = res_root / "western_doe"
+    doe_dir = res_root / "doe_retrofit"
     doe_valid = sorted([p.stem for p in doe_dir.glob("*_manova.json")]) if doe_dir.exists() else []
     for ds in doe_valid:
         _ = json.loads((doe_dir / f"{ds}.json").read_text(encoding="utf-8"))
@@ -164,7 +164,7 @@ def main() -> int:
     ok_doe = (len(doe_valid) == 4) and ok_v4
     all_ok &= ok_doe
     print(f"  [Design V ] 6-Tier 8-64GB MANOVA JSON (N=216):  {'PASS' if ok_v4 else 'FAIL'}")
-    print(f"  [MANOVA   ] Validated {len(doe_valid)} pre-registered Western DoE JSONs: {', '.join(doe_valid)}  ({'PASS' if ok_doe else 'FAIL'})")
+    print(f"  [MANOVA   ] Validated {len(doe_valid)} pre-registered DoE JSONs: {', '.join(doe_valid)}  ({'PASS' if ok_doe else 'FAIL'})")
 
     print("-" * 72)
     print(f"  OVERALL VERIFICATION: {'ALL CHECKS PASSED' if all_ok else 'FAILED'} in {time.time() - t0:.2f}s")

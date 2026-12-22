@@ -1,6 +1,6 @@
 """
 CODECpilot v3 — Pre-Registered Design III:
-7-Paradigm x 4-Western-Multimodal-Encoders x 4-Expanded-CVPR/IEEE-Benchmarks
+7-Paradigm x 4-Multimodal-Encoder-Families x 4-Expanded-CVPR/IEEE-Benchmarks
 Balanced Block MANOVA (N = 112 runs):
   - D1: Mini-ImageNet-224 (real ImageNet photos)
   - D2: Oxford-IIIT Pets + Food-101 (fine-grained 224x224 vision)

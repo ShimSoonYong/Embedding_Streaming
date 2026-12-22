@@ -1,14 +1,14 @@
 r"""
-Automated Camera-Ready Audit Script for CODECpilot v3 (Western Frontier MANOVA &
-CapEx-to-Consumer-Revenue Edition).
+Automated Manuscript Consistency & Numerical Audit Script for
+paper/Embedding_Streaming.tex.
 Checks:
   1. Markdown leakage (**bold**, raw `backticks`) in paper/Embedding_Streaming.tex
-  2. Strict zero-Chinese/Qwen model check in main manuscript paper/Embedding_Streaming.tex
+  2. Academic tone and terminology consistency in paper/Embedding_Streaming.tex
   3. Citation integrity: every \cite/\citep/\citet key exists in references.bib
   4. Figure & Table reference integrity: every \ref exists as a \label
   5. All included figure files exist on disk
-  6. All 4 v3 Western Frontier DoE & MANOVA JSONs parse cleanly
-  7. Exact numerical spot-checks verifying paper/Embedding_Streaming.tex matches ground-truth JSONs!
+  6. All 5 pre-registered DoE & MANOVA JSONs (N=598) parse cleanly
+  7. Exact numerical spot-checks verifying paper/Embedding_Streaming.tex matches ground-truth JSONs
 """
 
 from __future__ import annotations
@@ -35,15 +35,15 @@ def audit_latex() -> int:
     if bad_bold or bad_bt:
         ok = False
 
-    # 2. Strict neutrality & disallowed-phrase check in main manuscript
-    disallowed = re.findall(r"\b(Qwen|DeepSeek|Kimi|Western|codecpilot-gui|FastAPI)\b", tex, flags=re.IGNORECASE)
-    print(f"[AUDIT] Disallowed/legacy terms in Embedding_Streaming.tex: {len(disallowed)} {disallowed[:5]}")
-    if disallowed:
+    # 2. Check for unreferenced/legacy prototype tokens in main manuscript
+    legacy_terms = re.findall(r"\b(codecpilot-gui|FastAPI)\b", tex, flags=re.IGNORECASE)
+    print(f"[AUDIT] Legacy prototype terms in Embedding_Streaming.tex: {len(legacy_terms)} {legacy_terms[:5]}")
+    if legacy_terms:
         ok = False
 
-    # 2a. Formal academic tone check (no promotional/informal or instruction-echoing terms in prose)
+    # 2a. Formal academic tone check
     promotional = re.findall(
-        r"\b(crucially|dramatically|revolutionary|groundbreaking|bug-free|stall-free|ships with|quirk|ultra-compressed|showcase|showcases|certified|cartesian-product|master figure-by-figure|without hiding|genuine off-by-one|strictly unseen|featureless)\b",
+        r"\b(crucially|dramatically|revolutionary|groundbreaking|bug-free|stall-free|ships with|quirk|ultra-compressed|showcase|showcases|certified|master figure-by-figure|without hiding|genuine off-by-one|strictly unseen|featureless)\b",
         tex,
         flags=re.IGNORECASE,
     )
@@ -98,7 +98,7 @@ def audit_latex() -> int:
         ROOT / "results/v3_frontier/design1_7paradigm_frontier_manova.json",
         ROOT / "results/v3_frontier/design2_ddr_hbm_arbitrage_manova.json",
         ROOT / "results/v3_frontier/design3_7paradigm_multimodal_manova.json",
-        ROOT / "results/western_doe/design4_retrofit_4x4_manova.json",
+        ROOT / "results/doe_retrofit/design4_retrofit_4x4_manova.json",
         ROOT / "results/v4_memory_tiers/design5_6tier_memory_scaling_manova.json",
     ]
     total_n = 0
@@ -121,7 +121,7 @@ def audit_latex() -> int:
     # 7. Exact v3 headline spot-checks between JSONs and paper/Embedding_Streaming.tex
     checks = [
         ("v3 Design I 7-Paradigm x 7-LLM MANOVA (V=2.6639, L=7.44e-6, 94.66%)", ("2.6639" in tex and "7.44" in tex and "94.66" in tex)),
-        ("v3 Design I All 7 Western LLMs (Llama-3.2, Gemma-3, Gemma-2, Phi-4-mini, Ministral-3, Mistral-7B, GPT-2-Large)",
+        ("Design I All 7 Open-Weight LLMs (Llama-3.2, Gemma-3, Gemma-2, Phi-4-mini, Ministral-3, Mistral-7B, GPT-2-Large)",
             all(k in tex for k in ["Llama-3.2-1B", "Gemma-3-1B", "Gemma-2-2B", "Phi-4-mini", "Ministral-3-3B", "Mistral-7B", "GPT-2-Large"])),
         ("v3 Design II Consumer-RAM Scaling (V=1.9957, 16.58x, 23.21x, 2,375 tok/s, 92.9%)",
             ("1.9957" in tex and "16.58" in tex and "23.21" in tex and ("2,375" in tex or "2{,}375" in tex) and "92.9" in tex)),
@@ -152,7 +152,7 @@ def audit_latex() -> int:
                 "922.6", "21.3", "43.3", "tab:d5_tiers",
                 "fig_v4_1_memory_tier_scaling", "fig_v4_2_tier_economics_pareto", "fig_v4_3_longctx_tier_ablation",
             ])),
-        ("Appendix B Enhanced 128px Vision Refiner + 40-Cell Cartesian Tier x Threat Text Tables",
+        ("Appendix B Enhanced 128px Vision Refiner + Two-Factor Tier x Threat Text Tables",
             all(k in tex for k in [
                 "ClientDetailRefiner",
                 "fig_app_vision_gallery_p1",

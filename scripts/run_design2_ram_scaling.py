@@ -51,7 +51,7 @@ OUT_DIR = ROOT / "results" / "v3_frontier"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# Real architectural specs of Western Frontier Open-Weight Models (verified from config.json)
+# Real architectural specs of Open-Weight Frontier Models (verified from config.json)
 FRONTIER_SPECS = {
     "Google_Gemma2_2B": {
         "params_b": 2.61, "vocab": 256000, "d_model": 2304, "layers": 26, "kv_heads": 4, "head_dim": 256,
@@ -202,7 +202,7 @@ def run_split_native_vs_extraction_ablation(device: torch.device) -> Dict[str, A
       B. Drop-In Asymmetric Extraction & Split Fine-Tuning (frozen frontier model -> Client DDR Codec + Polar-STE)
       C. Split-Native Pre-Training Objective (joint L_JEPA + lambda_STE ||Polar(Z)-Z||^2 + HBM-vs-DDR Bottleneck Regularizer)
     """
-    ext_dir = ROOT / "data_cache" / "western_extracted"
+    ext_dir = ROOT / "data_cache" / "extracted"
     p_mmlu = ext_dir / "ms_phi4_mini_MMLU.pt"
     p_gsm = ext_dir / "ms_phi4_mini_GSM8K.pt"
     if p_mmlu.exists() and p_gsm.exists():

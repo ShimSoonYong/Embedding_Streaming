@@ -1,5 +1,5 @@
 """
-CODECpilot v4.1 — Cartesian Product Qualitative Text Evaluation:
+CODECpilot v4.1 — Joint Memory-Tier and Threat-Model Qualitative Text Evaluation:
   (6 Client System-Memory Tiers: M1_8G .. M6_64G) x (4 Security Threat Regimes)
 on TWO complementary full-length tasks:
   Task A (Systems Architecture Explanation — all 6 tiers x 4 regimes = 24 full-length cells)
@@ -12,7 +12,7 @@ on TWO complementary full-length tasks:
       collapses immediately at the token-8 TPM rotation boundary [Rot. s=0->1])
   R4: Untrusted Server (No Key — feeds raw ciphertext U'_t directly into lm_head)
 
-Output: results/v4_memory_tiers/cartesian_tier_x_threat_text.json
+Output: results/v4_memory_tiers/joint_tier_threat_text_eval.json
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ from codecpilot.bifego import BilateralCryptoCodec, stiefel_soft_whiten
 from codecpilot.crypto import quantize_per_concept
 from scripts.run_design5_memory_tiers_lm import fake_quantize_model_weights_inplace
 
-MODELS_DIR = ROOT / "data_cache" / "western_models"
+MODELS_DIR = ROOT / "data_cache" / "models"
 OUT_DIR = ROOT / "results" / "v4_memory_tiers"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -347,7 +347,7 @@ def main() -> None:
         tid = spec["tier_id"]
         mdir = spec["dir"]
         mode = spec["mode"]
-        print(f"\n[CARTESIAN] Loading {tid} ({spec['ram_label']} | {spec['model_label']}) ...", flush=True)
+        print(f"\n[QUAL-EVAL] Loading {tid} ({spec['ram_label']} | {spec['model_label']}) ...", flush=True)
         tok = AutoTokenizer.from_pretrained(str(mdir), local_files_only=True)
         if tok.pad_token is None:
             tok.pad_token = tok.eos_token
@@ -410,9 +410,9 @@ def main() -> None:
         gc.collect()
         torch.cuda.empty_cache()
 
-    out_p = OUT_DIR / "cartesian_tier_x_threat_text.json"
+    out_p = OUT_DIR / "joint_tier_threat_text_eval.json"
     out_p.write_text(json.dumps(all_results, indent=2), encoding="utf-8")
-    print(f"\n[CARTESIAN DONE] Saved {out_p} (24 systems cells + 16 code cells = 40 cells)", flush=True)
+    print(f"\n[QUAL-EVAL DONE] Saved {out_p} (24 systems cells + 16 code cells = 40 cells)", flush=True)
 
 
 if __name__ == "__main__":

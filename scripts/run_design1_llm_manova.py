@@ -1,9 +1,9 @@
 """
 CODECpilot v3 — Pre-Registered Design I (FLAGSHIP):
-7-Paradigm x 7-Western-Frontier-LLM x 8-Top-Tier-Benchmark Balanced Latin-Square
+7-Paradigm x 7-Open-Weight-LLM x 8-Top-Tier-Benchmark Balanced Latin-Square
 MANOVA (3 Replicated 7x7 Latin Squares + 8th Long-Context Extension -> N = 168 runs).
 
-7 Western Hyperscaler Open-Weight LLMs (0.77B -> 7.25B, ZERO Chinese models!):
+7 Open-Weight LLMs (0.77B -> 7.25B):
   1. Google    google/gemma-3-1b-it (1.0B, d=1152, 262k vocab)
   2. Google    google/gemma-2-2b-it (2.6B, d=2304, 256k vocab)
   3. Microsoft microsoft/Phi-4-mini-instruct (3.84B, d=3072, 200k vocab)
@@ -66,7 +66,7 @@ from scripts.eval_utils import (
 )
 
 DATA_DIR = ROOT / "data_cache" / "frontier_datasets"
-MODELS_DIR = ROOT / "data_cache" / "western_models"
+MODELS_DIR = ROOT / "data_cache" / "models"
 EXTRACT_DIR = ROOT / "data_cache" / "v3_extracted"
 OUT_DIR = ROOT / "results" / "v3_frontier"
 EXTRACT_DIR.mkdir(parents=True, exist_ok=True)
@@ -105,8 +105,8 @@ def load_8_frontier_benchmarks(max_per_bench: int = 160) -> Dict[str, List[str]]
     return benches
 
 
-def discover_7_western_llms() -> List[Dict[str, Any]]:
-    """Build exact 7-model Western Hyperscaler roster (auto-preferring Llama-3.2 if approved)."""
+def discover_7_open_weight_llms() -> List[Dict[str, Any]]:
+    """Build exact 7-model open-weight LLM roster (auto-preferring Llama-3.2 if approved)."""
     meta_dir = MODELS_DIR / "meta_llama32_1b_real" if (MODELS_DIR / "meta_llama32_1b_real" / "config.json").exists() else MODELS_DIR / "meta_llama32_1b"
     specs = [
         {"key": "Google_Gemma3_1B", "path": MODELS_DIR / "google_gemma3_1b_real", "4bit": False, "mistral3": False},
@@ -125,7 +125,7 @@ def discover_7_western_llms() -> List[Dict[str, Any]]:
             if "llama" in s["repo_id"].lower():
                 s["key"] = "Meta_Llama32_1B"
             out.append(s)
-    assert len(out) == 7, f"Expected 7 Western LLMs, found {[x['key'] for x in out]}"
+    assert len(out) == 7, f"Expected 7 open-weight LLMs, found {[x['key'] for x in out]}"
     return out
 
 
@@ -408,11 +408,11 @@ def run_7paradigm_cell(
 def main() -> None:
     t0 = time.time()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print("=== CODECpilot v3 Design I: 7-Paradigm x 7-Western-LLM x 8-Benchmark MANOVA (N=168) ===")
+    print("=== CODECpilot v3 Design I: 7-Paradigm x 7-LLM x 8-Benchmark MANOVA (N=168) ===")
 
     benches = load_8_frontier_benchmarks(max_per_bench=160)
     bench_names = list(benches.keys())
-    llm_specs = discover_7_western_llms()
+    llm_specs = discover_7_open_weight_llms()
 
     telemetries = {}
     llm_keys = []
@@ -479,9 +479,9 @@ def main() -> None:
         )
 
     out_payload = {
-        "design": "Design_I_V3_7Paradigm_7WesternLLMs_8Benchmarks_MANOVA",
+        "design": "Design_I_V3_7Paradigm_7Open-WeightLLMs_8Benchmarks_MANOVA",
         "device": torch.cuda.get_device_name(0) if device.type == "cuda" else "CPU",
-        "western_llm_telemetries": telemetries,
+        "llm_telemetries": telemetries,
         "codec_server_nvml_cache": codec_srv_cache,
         "records": records,
         "manova_analysis": manova_res,

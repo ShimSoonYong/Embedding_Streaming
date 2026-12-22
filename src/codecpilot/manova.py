@@ -474,12 +474,12 @@ def main() -> int:
         root / "results" / "v3_frontier" / "design1_7paradigm_frontier_manova.json",
         root / "results" / "v3_frontier" / "design2_ddr_hbm_arbitrage_manova.json",
         root / "results" / "v3_frontier" / "design3_7paradigm_multimodal_manova.json",
-        root / "results" / "western_doe" / "design4_retrofit_4x4_manova.json",
+        root / "results" / "doe_retrofit" / "design4_retrofit_4x4_manova.json",
         root / "results" / "v4_memory_tiers" / "design5_6tier_memory_scaling_manova.json",
     ]
     found = [p for p in candidates if p.exists()]
     if not found:
-        print("[codecpilot-manova] No Western Frontier MANOVA JSON found yet. Run the DoE benchmark campaign first.")
+        print("[codecpilot-manova] No pre-registered MANOVA JSON found yet. Run the DoE benchmark campaign first.")
         return 0
     for p in found:
         d = json.loads(p.read_text(encoding="utf-8"))

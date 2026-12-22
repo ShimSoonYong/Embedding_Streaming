@@ -47,7 +47,7 @@ from scripts.run_design5_memory_tiers_lm import (
 
 OUT_DIR = ROOT / "results" / "v4_memory_tiers"
 FIG_DIR = ROOT / "paper" / "figures"
-MODELS_DIR = ROOT / "data_cache" / "western_models"
+MODELS_DIR = ROOT / "data_cache" / "models"
 SEEDS = (42, 123, 777)
 TEXT_TASKS = ("MMLU", "GSM8K", "HumanEval", "ARC_Challenge", "LongCtx_WT103")
 

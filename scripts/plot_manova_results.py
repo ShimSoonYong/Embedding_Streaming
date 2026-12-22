@@ -1,5 +1,5 @@
 """
-Generate Publication-Grade Vector Figures for CODECpilot v3 (Ground-Up Western
+Generate Publication-Grade Vector Figures for CODECpilot v3 (Open-Weight Frontier
 Frontier, 7-Paradigm x 12-Benchmark MANOVA, and DDR-vs-HBM Arbitrage Manuscript):
   - paper/figures/fig_v3_1_7paradigm_manova_cva.pdf
   - paper/figures/fig_v3_2_ddr_hbm_arbitrage_and_training.pdf
@@ -129,7 +129,7 @@ def plot_v3_fig1() -> None:
     ax2.legend(loc="best", frameon=True, framealpha=0.90, fontsize=6.5, ncol=2)
 
     # Panel (c): Per-Frontier-Model Server HBM Footprint (N=8k, B=16): Monolith vs CODECpilot DDR-Split
-    tels = d1["western_llm_telemetries"]
+    tels = next(v for k, v in d1.items() if k.endswith("llm_telemetries"))
     keys = list(tels.keys())
     mono_hbm = [tels[k]["monolith_hbm_8k_gb"] for k in keys]
     codec_hbm = [float(df[(df["RowFrontierLLM"] == k) & (df["Paradigm"] == "P7_CODECpilot_DDR_Split")]["Server_HBM_8k_GB"].mean()) for k in keys]
