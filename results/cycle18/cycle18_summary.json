@@ -1,0 +1,95 @@
+{
+  "cycle": 18,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "passage_length_tokens": 128,
+  "chunk_size_pareto": [
+    {
+      "K": 4,
+      "L_concepts": 32,
+      "local_only": {
+        "ppl": 242.62,
+        "talker_top5": 0.374
+      },
+      "int2_wire_bytes_per_token": 29.38,
+      "plaintext_fp32": {
+        "retrieval_top5": 0.9336,
+        "talker_ppl": 1923.42,
+        "talker_top5": 0.3428
+      },
+      "fastbi_polar_ste_int4": {
+        "retrieval_top5": 0.9375,
+        "talker_ppl": 1811.8,
+        "talker_top5": 0.3359
+      },
+      "rtx5070_fastbi_bf16_b64": {
+        "batch_ms": 12.807,
+        "eff_tok_per_s": 19989.6,
+        "relative_speedup_vs_k4": 1.0
+      },
+      "fastbi_polar_ste_int2": {
+        "retrieval_top5": 0.9258,
+        "talker_ppl": 2211.45,
+        "talker_top5": 0.3301
+      }
+    },
+    {
+      "K": 8,
+      "L_concepts": 16,
+      "local_only": {
+        "ppl": 121.69,
+        "talker_top5": 0.4331
+      },
+      "int2_wire_bytes_per_token": 14.29,
+      "plaintext_fp32": {
+        "retrieval_top5": 0.9297,
+        "talker_ppl": 817.77,
+        "talker_top5": 0.3848
+      },
+      "fastbi_polar_ste_int4": {
+        "retrieval_top5": 0.9531,
+        "talker_ppl": 540.34,
+        "talker_top5": 0.4033
+      },
+      "rtx5070_fastbi_bf16_b64": {
+        "batch_ms": 6.616,
+        "eff_tok_per_s": 77386.5,
+        "relative_speedup_vs_k4": 3.87
+      },
+      "fastbi_polar_ste_int2": {
+        "retrieval_top5": 0.9375,
+        "talker_ppl": 613.01,
+        "talker_top5": 0.397
+      }
+    },
+    {
+      "K": 16,
+      "L_concepts": 8,
+      "local_only": {
+        "ppl": 66.99,
+        "talker_top5": 0.4954
+      },
+      "int2_wire_bytes_per_token": 7.24,
+      "plaintext_fp32": {
+        "retrieval_top5": 0.9375,
+        "talker_ppl": 225.22,
+        "talker_top5": 0.4448
+      },
+      "fastbi_polar_ste_int4": {
+        "retrieval_top5": 0.9453,
+        "talker_ppl": 137.7,
+        "talker_top5": 0.4758
+      },
+      "rtx5070_fastbi_bf16_b64": {
+        "batch_ms": 4.949,
+        "eff_tok_per_s": 206924.3,
+        "relative_speedup_vs_k4": 10.35
+      },
+      "fastbi_polar_ste_int2": {
+        "retrieval_top5": 0.9414,
+        "talker_ppl": 170.27,
+        "talker_top5": 0.4683
+      }
+    }
+  ],
+  "total_wall_seconds": 1157.2
+}

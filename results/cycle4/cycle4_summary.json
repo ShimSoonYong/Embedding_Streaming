@@ -1,0 +1,288 @@
+{
+  "cycle": 4,
+  "timestamp": "2026-12-21 00:59:03",
+  "elapsed_seconds": 779.81,
+  "exp4_1_session_rotation": {
+    "edge_polar_svd_cpu_ms": 0.0555,
+    "edge_bilateral_key_rotation_cpu_ms": 0.1478,
+    "rotation_window_sweep": [
+      {
+        "window_W": 1,
+        "oracle_top1_by_sigma": {
+          "0.0": 0.0,
+          "0.15": 0.0104,
+          "0.3": 0.0104,
+          "0.5": 0.0
+        }
+      },
+      {
+        "window_W": 2,
+        "oracle_top1_by_sigma": {
+          "0.0": 0.0,
+          "0.15": 0.0,
+          "0.3": 0.0104,
+          "0.5": 0.0
+        }
+      },
+      {
+        "window_W": 4,
+        "oracle_top1_by_sigma": {
+          "0.0": 0.0104,
+          "0.15": 0.0312,
+          "0.3": 0.0312,
+          "0.5": 0.0104
+        }
+      },
+      {
+        "window_W": 8,
+        "oracle_top1_by_sigma": {
+          "0.0": 0.0104,
+          "0.15": 0.0,
+          "0.3": 0.0312,
+          "0.5": 0.0208
+        }
+      },
+      {
+        "window_W": 16,
+        "oracle_top1_by_sigma": {
+          "0.0": 0.1146,
+          "0.15": 0.0938,
+          "0.3": 0.1042,
+          "0.5": 0.0729
+        }
+      },
+      {
+        "window_W": 32,
+        "oracle_top1_by_sigma": {
+          "0.0": 0.125,
+          "0.15": 0.2188,
+          "0.3": 0.1562,
+          "0.5": 0.1562
+        }
+      },
+      {
+        "window_W": 96,
+        "oracle_top1_by_sigma": {
+          "0.0": 1.0,
+          "0.15": 1.0,
+          "0.3": 1.0,
+          "0.5": 0.9792
+        }
+      }
+    ]
+  },
+  "exp4_2_multiseed_3seeds": {
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "wikitext2_gpt2_3seed": {
+      "std_plaintext_top5": {
+        "mean": 0.8125,
+        "std": 0.0179
+      },
+      "fego_int4_top5": {
+        "mean": 0.8216,
+        "std": 0.0148
+      },
+      "bifego_polar_int4_top5": {
+        "mean": 0.8203,
+        "std": 0.0039
+      },
+      "std_plaintext_cos": {
+        "mean": 0.3994,
+        "std": 0.0032
+      },
+      "fego_int4_cos": {
+        "mean": 0.4226,
+        "std": 0.001
+      },
+      "bifego_polar_int4_cos": {
+        "mean": 0.4167,
+        "std": 0.0017
+      },
+      "talker_token_top5_std": {
+        "mean": 0.2086,
+        "std": 0.0097
+      },
+      "talker_token_top5_fego_int4": {
+        "mean": 0.1086,
+        "std": 0.0068
+      },
+      "talker_token_top5_bifego_polar_int4": {
+        "mean": 0.0906,
+        "std": 0.0076
+      }
+    },
+    "ag_news_3seed": {
+      "std_plaintext_acc": {
+        "mean": 0.837,
+        "std": 0.0125
+      },
+      "fego_int4_acc": {
+        "mean": 0.8467,
+        "std": 0.0145
+      },
+      "bifego_polar_int4_acc": {
+        "mean": 0.8403,
+        "std": 0.0085
+      }
+    },
+    "federated_hitl_client_scaling_3seed": [
+      {
+        "num_clients_K": 6,
+        "fego_win_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "bifego_polar_win_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        }
+      },
+      {
+        "num_clients_K": 12,
+        "fego_win_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "bifego_polar_win_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        }
+      },
+      {
+        "num_clients_K": 24,
+        "fego_win_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "bifego_polar_win_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        }
+      },
+      {
+        "num_clients_K": 48,
+        "fego_win_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "bifego_polar_win_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        }
+      }
+    ]
+  },
+  "exp4_3_cifar10_25ep": {
+    "epochs": 25,
+    "edge_params": 3432205,
+    "plain_fp32": {
+      "top1_acc": 0.8905,
+      "bytes_per_image": 8192.0,
+      "compression_vs_raw_rgb": 0.38
+    },
+    "enc_fp16": {
+      "top1_acc": 0.8905,
+      "bytes_per_image": 3785.4,
+      "compression_vs_raw_rgb": 0.81
+    },
+    "enc_int8": {
+      "top1_acc": 0.8905,
+      "bytes_per_image": 1868.1,
+      "compression_vs_raw_rgb": 1.64
+    },
+    "enc_int4": {
+      "top1_acc": 0.892,
+      "bytes_per_image": 800.5,
+      "compression_vs_raw_rgb": 3.84
+    },
+    "enc_int4_dp01": {
+      "top1_acc": 0.8905,
+      "bytes_per_image": 809.2,
+      "compression_vs_raw_rgb": 3.8
+    }
+  },
+  "exp4_4_coarse_qp_video": {
+    "plaintext_future_psnr_db": 27.07,
+    "modes": {
+      "all_iframe_int4": {
+        "bytes_per_clip": 1925.8,
+        "comp_vs_raw_rgb": 102.1,
+        "future_psnr_db": 27.05
+      },
+      "gop_i4_p3_dz20": {
+        "bytes_per_clip": 2330.2,
+        "comp_vs_raw_rgb": 84.4,
+        "future_psnr_db": 27.04,
+        "saving_vs_iframe_pct": -21.0
+      },
+      "gop_i4_p2_dz25": {
+        "bytes_per_clip": 915.2,
+        "comp_vs_raw_rgb": 214.8,
+        "future_psnr_db": 26.81,
+        "saving_vs_iframe_pct": 52.5
+      },
+      "gop_i4_p2_dz45": {
+        "bytes_per_clip": 907.2,
+        "comp_vs_raw_rgb": 216.7,
+        "future_psnr_db": 26.81,
+        "saving_vs_iframe_pct": 52.9
+      }
+    }
+  },
+  "exp4_5_bifego_serving_npu": {
+    "fego_params": 20481184,
+    "bifego_params": 447197,
+    "std_params": 18914304,
+    "serving_comparison": [
+      {
+        "batch_size": 1,
+        "fego_ms": 7.625,
+        "bifego_ms": 7.176,
+        "std_same_len_ms": 1.105,
+        "ar_16tok_ms": 5.096,
+        "fego_net_speedup_x": 0.67,
+        "bifego_net_speedup_x": 0.71
+      },
+      {
+        "batch_size": 16,
+        "fego_ms": 6.731,
+        "bifego_ms": 11.578,
+        "std_same_len_ms": 1.752,
+        "ar_16tok_ms": 20.995,
+        "fego_net_speedup_x": 3.12,
+        "bifego_net_speedup_x": 1.81
+      },
+      {
+        "batch_size": 64,
+        "fego_ms": 10.372,
+        "bifego_ms": 62.86,
+        "std_same_len_ms": 5.938,
+        "ar_16tok_ms": 95.867,
+        "fego_net_speedup_x": 9.24,
+        "bifego_net_speedup_x": 1.53
+      },
+      {
+        "batch_size": 128,
+        "fego_ms": 18.466,
+        "bifego_ms": 124.698,
+        "std_same_len_ms": 11.57,
+        "ar_16tok_ms": 170.44,
+        "fego_net_speedup_x": 9.23,
+        "bifego_net_speedup_x": 1.37
+      }
+    ],
+    "npu_precision_hints": {
+      "f16": {
+        "median_ms": 2.362,
+        "fps": 3387.5
+      },
+      "f32": {
+        "error": "Exception from src\\inference\\src\\cpp\\core.cpp:120:\nException from src\\inference\\src\\dev\\plugin.cpp:54:\nException from sr"
+      }
+    }
+  }
+}

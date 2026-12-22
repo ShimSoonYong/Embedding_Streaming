@@ -1,0 +1,338 @@
+{
+  "cycle": 21,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp21_1_proposition1_blind_polar": {
+    "num_distinct_keys": 64,
+    "mean_rel_err": 1.921e-06,
+    "max_rel_err": 2.447e-06,
+    "exact_pass": true
+  },
+  "exp21_2_multistep_rollout_stability": {
+    "plain_fp32": {
+      "per_step": [
+        {
+          "horizon_h": 1,
+          "tokens_ahead": 16,
+          "cosine": 0.6466,
+          "top5_acc": 0.9688,
+          "raw_norm_ratio": 0.54
+        },
+        {
+          "horizon_h": 2,
+          "tokens_ahead": 32,
+          "cosine": 0.5405,
+          "top5_acc": 0.8313,
+          "raw_norm_ratio": 0.492
+        },
+        {
+          "horizon_h": 3,
+          "tokens_ahead": 48,
+          "cosine": 0.4623,
+          "top5_acc": 0.725,
+          "raw_norm_ratio": 0.492
+        },
+        {
+          "horizon_h": 4,
+          "tokens_ahead": 64,
+          "cosine": 0.4302,
+          "top5_acc": 0.7,
+          "raw_norm_ratio": 0.504
+        },
+        {
+          "horizon_h": 5,
+          "tokens_ahead": 80,
+          "cosine": 0.3932,
+          "top5_acc": 0.5938,
+          "raw_norm_ratio": 0.515
+        },
+        {
+          "horizon_h": 6,
+          "tokens_ahead": 96,
+          "cosine": 0.3585,
+          "top5_acc": 0.5188,
+          "raw_norm_ratio": 0.527
+        },
+        {
+          "horizon_h": 7,
+          "tokens_ahead": 112,
+          "cosine": 0.3441,
+          "top5_acc": 0.4813,
+          "raw_norm_ratio": 0.542
+        },
+        {
+          "horizon_h": 8,
+          "tokens_ahead": 128,
+          "cosine": 0.333,
+          "top5_acc": 0.4375,
+          "raw_norm_ratio": 0.552
+        }
+      ],
+      "h1_top5": 0.9688,
+      "h4_top5": 0.7,
+      "h8_top5": 0.4375,
+      "h8_cosine": 0.333,
+      "h8_raw_norm_ratio": 0.552
+    },
+    "fastbi_int4_raw": {
+      "per_step": [
+        {
+          "horizon_h": 1,
+          "tokens_ahead": 16,
+          "cosine": 0.6647,
+          "top5_acc": 0.95,
+          "raw_norm_ratio": 0.698
+        },
+        {
+          "horizon_h": 2,
+          "tokens_ahead": 32,
+          "cosine": 0.5656,
+          "top5_acc": 0.8438,
+          "raw_norm_ratio": 0.724
+        },
+        {
+          "horizon_h": 3,
+          "tokens_ahead": 48,
+          "cosine": 0.4626,
+          "top5_acc": 0.8438,
+          "raw_norm_ratio": 0.7
+        },
+        {
+          "horizon_h": 4,
+          "tokens_ahead": 64,
+          "cosine": 0.3545,
+          "top5_acc": 0.825,
+          "raw_norm_ratio": 0.707
+        },
+        {
+          "horizon_h": 5,
+          "tokens_ahead": 80,
+          "cosine": 0.377,
+          "top5_acc": 0.7063,
+          "raw_norm_ratio": 0.71
+        },
+        {
+          "horizon_h": 6,
+          "tokens_ahead": 96,
+          "cosine": 0.3723,
+          "top5_acc": 0.65,
+          "raw_norm_ratio": 0.686
+        },
+        {
+          "horizon_h": 7,
+          "tokens_ahead": 112,
+          "cosine": 0.3606,
+          "top5_acc": 0.7063,
+          "raw_norm_ratio": 0.663
+        },
+        {
+          "horizon_h": 8,
+          "tokens_ahead": 128,
+          "cosine": 0.3385,
+          "top5_acc": 0.6125,
+          "raw_norm_ratio": 0.657
+        }
+      ],
+      "h1_top5": 0.95,
+      "h4_top5": 0.825,
+      "h8_top5": 0.6125,
+      "h8_cosine": 0.3385,
+      "h8_raw_norm_ratio": 0.657
+    },
+    "fastbi_int4_blind_polar": {
+      "per_step": [
+        {
+          "horizon_h": 1,
+          "tokens_ahead": 16,
+          "cosine": 0.6602,
+          "top5_acc": 0.9625,
+          "raw_norm_ratio": 0.698
+        },
+        {
+          "horizon_h": 2,
+          "tokens_ahead": 32,
+          "cosine": 0.5951,
+          "top5_acc": 0.85,
+          "raw_norm_ratio": 0.71
+        },
+        {
+          "horizon_h": 3,
+          "tokens_ahead": 48,
+          "cosine": 0.5493,
+          "top5_acc": 0.8438,
+          "raw_norm_ratio": 0.713
+        },
+        {
+          "horizon_h": 4,
+          "tokens_ahead": 64,
+          "cosine": 0.5388,
+          "top5_acc": 0.7875,
+          "raw_norm_ratio": 0.724
+        },
+        {
+          "horizon_h": 5,
+          "tokens_ahead": 80,
+          "cosine": 0.5236,
+          "top5_acc": 0.7438,
+          "raw_norm_ratio": 0.734
+        },
+        {
+          "horizon_h": 6,
+          "tokens_ahead": 96,
+          "cosine": 0.4861,
+          "top5_acc": 0.6562,
+          "raw_norm_ratio": 0.74
+        },
+        {
+          "horizon_h": 7,
+          "tokens_ahead": 112,
+          "cosine": 0.4882,
+          "top5_acc": 0.6875,
+          "raw_norm_ratio": 0.742
+        },
+        {
+          "horizon_h": 8,
+          "tokens_ahead": 128,
+          "cosine": 0.4719,
+          "top5_acc": 0.6313,
+          "raw_norm_ratio": 0.743
+        }
+      ],
+      "h1_top5": 0.9625,
+      "h4_top5": 0.7875,
+      "h8_top5": 0.6313,
+      "h8_cosine": 0.4719,
+      "h8_raw_norm_ratio": 0.743
+    },
+    "fastbi_int2_raw": {
+      "per_step": [
+        {
+          "horizon_h": 1,
+          "tokens_ahead": 16,
+          "cosine": 0.3763,
+          "top5_acc": 0.9625,
+          "raw_norm_ratio": 0.613
+        },
+        {
+          "horizon_h": 2,
+          "tokens_ahead": 32,
+          "cosine": 0.2106,
+          "top5_acc": 0.7375,
+          "raw_norm_ratio": 0.652
+        },
+        {
+          "horizon_h": 3,
+          "tokens_ahead": 48,
+          "cosine": 0.0899,
+          "top5_acc": 0.4,
+          "raw_norm_ratio": 0.637
+        },
+        {
+          "horizon_h": 4,
+          "tokens_ahead": 64,
+          "cosine": 0.0382,
+          "top5_acc": 0.1875,
+          "raw_norm_ratio": 0.649
+        },
+        {
+          "horizon_h": 5,
+          "tokens_ahead": 80,
+          "cosine": 0.0126,
+          "top5_acc": 0.15,
+          "raw_norm_ratio": 0.663
+        },
+        {
+          "horizon_h": 6,
+          "tokens_ahead": 96,
+          "cosine": 0.0067,
+          "top5_acc": 0.1313,
+          "raw_norm_ratio": 0.662
+        },
+        {
+          "horizon_h": 7,
+          "tokens_ahead": 112,
+          "cosine": -0.0074,
+          "top5_acc": 0.1313,
+          "raw_norm_ratio": 0.644
+        },
+        {
+          "horizon_h": 8,
+          "tokens_ahead": 128,
+          "cosine": -0.0166,
+          "top5_acc": 0.1125,
+          "raw_norm_ratio": 0.619
+        }
+      ],
+      "h1_top5": 0.9625,
+      "h4_top5": 0.1875,
+      "h8_top5": 0.1125,
+      "h8_cosine": -0.0166,
+      "h8_raw_norm_ratio": 0.619
+    },
+    "fastbi_int2_blind_polar": {
+      "per_step": [
+        {
+          "horizon_h": 1,
+          "tokens_ahead": 16,
+          "cosine": 0.4663,
+          "top5_acc": 0.9375,
+          "raw_norm_ratio": 0.613
+        },
+        {
+          "horizon_h": 2,
+          "tokens_ahead": 32,
+          "cosine": 0.4006,
+          "top5_acc": 0.8625,
+          "raw_norm_ratio": 0.604
+        },
+        {
+          "horizon_h": 3,
+          "tokens_ahead": 48,
+          "cosine": 0.3423,
+          "top5_acc": 0.8125,
+          "raw_norm_ratio": 0.584
+        },
+        {
+          "horizon_h": 4,
+          "tokens_ahead": 64,
+          "cosine": 0.3036,
+          "top5_acc": 0.7188,
+          "raw_norm_ratio": 0.574
+        },
+        {
+          "horizon_h": 5,
+          "tokens_ahead": 80,
+          "cosine": 0.2758,
+          "top5_acc": 0.7063,
+          "raw_norm_ratio": 0.574
+        },
+        {
+          "horizon_h": 6,
+          "tokens_ahead": 96,
+          "cosine": 0.2502,
+          "top5_acc": 0.6125,
+          "raw_norm_ratio": 0.568
+        },
+        {
+          "horizon_h": 7,
+          "tokens_ahead": 112,
+          "cosine": 0.2432,
+          "top5_acc": 0.6313,
+          "raw_norm_ratio": 0.578
+        },
+        {
+          "horizon_h": 8,
+          "tokens_ahead": 128,
+          "cosine": 0.2363,
+          "top5_acc": 0.6438,
+          "raw_norm_ratio": 0.578
+        }
+      ],
+      "h1_top5": 0.9375,
+      "h4_top5": 0.7188,
+      "h8_top5": 0.6438,
+      "h8_cosine": 0.2363,
+      "h8_raw_norm_ratio": 0.578
+    }
+  },
+  "total_wall_seconds": 46.1
+}

@@ -1,0 +1,1015 @@
+\pdfoutput=1
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=0.70in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage[expansion=false]{microtype}
+\usepackage{natbib}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{placeins}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-2.6ex \@plus -0.6ex \@minus -.2ex}%
+  {1.2ex \@plus .2ex}%
+  {\normalfont\large\bfseries\raggedright}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-2.0ex \@plus -0.4ex \@minus -.2ex}%
+  {0.8ex \@plus .2ex}%
+  {\normalfont\normalsize\bfseries\raggedright}}
+\makeatother
+\raggedbottom
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!60!black,
+    urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Embedding Streaming: Encrypted Federated Inference\\via Client--Server Codec Architectures}}
+
+\author{
+  ShimSoonYong \\
+  \small Technical Manuscript (v4.1)
+}
+\date{December 22, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Internet video distribution scaled globally by decoupling consumer-resident decoders from compressed bitstreams, transferring reconstruction workloads to client devices. Foundation model serving has evolved monolithically in the opposite direction: vocabulary tables, long-context key--value (KV) caches, and autoregressive decoders remain co-located in constrained datacenter GPU memory, whereas consumer AI PCs equipped with neural processing units (NPUs) and tens of gigabytes of unified RAM remain underutilized due to autoregressive memory-bandwidth limits. We study \emph{embedding streaming} as an architectural paradigm for foundation model serving—decoupling edge encoding, vocabulary memory, and parallel decoding from centralized reasoning via compressed, encrypted latent streams—and evaluate a concrete instantiation, \textbf{CODECpilot}. CODECpilot partitions vocabulary tables, tiered concept KV caches, and asymmetric Mixture-of-Experts (MoE) codecs onto client RAM and NPU hardware, while executing batched server inference directly in hardware-keyed bilateral orthogonal spaces via exact Polar-Stiefel projection ($I(U_t; L_u U_t R_u) = 0$) without server-side decryption or key disclosure. We further formulate post-hoc asymmetric extraction for frozen checkpoints, a split-native pre-training objective, and key-invariant, Byzantine-resilient encrypted preference alignment. Across five pre-registered MANOVA campaigns ($N = 598$ runs) spanning seven open-weight language models (0.77B--7.25B), seven multimodal encoders, seven serving paradigms, six client system-memory tiers (8--64\,GB), and twelve benchmarks, this embedding streaming implementation reduces server VRAM by $2.6\times$--$23.2\times$, maintains utility parity under $94.5\%$--$96.6\%$ zero-key secrecy, and executes end-to-end across Intel AI Boost NPU and NVIDIA RTX~5070 hardware in $4.97$--$10.95\,\mathrm{ms}$. Scaling real client-resident open-weight capacity from 8\,GB ($0.35\mathrm{B}$ slice, $8\mathrm{k}$ KV) to 64\,GB ($17.55\mathrm{B}$ ensemble, $128\mathrm{k}$ KV) increases held-out MMLU-400 accuracy ($24.5\%\to69.5\%$), ARC-C-400 accuracy ($27.0\%\to87.3\%$), and WikiText-103 fluency ($47.9\to9.07$ PPL) while reducing server VRAM by up to $21.4\times$, with statistically confirmed diminishing marginal returns above 32\,GB. Finally, we relate these measured reductions to datacenter provisioning models, analyzing how embedding streaming architectures—independently of any specific codec or server trunk—shift server memory expenditure toward consumer-funded client hardware.
+\end{abstract}
+
+%=============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+The scalability of modern video distribution rests on an architectural division of labor. Rather than decoding high-resolution frames centrally and transmitting raw pixels, standards such as H.264, HEVC, AV1, and neural codecs~\citep{jia2025dcvcrt} decouple compact bitstream transport from client-side reconstruction. Placing memory-resident decoders on consumer endpoints reduced datacenter compute requirements while sustaining consumer demand for decoding-capable client hardware.
+
+Generative artificial intelligence has followed a contrasting trajectory. Contemporary large language models (LLMs) and multimodal foundation models are trained and served as monolithic modules in which token embedding tables ($1.0$--$2.5\,\mathrm{GB}$ in BF16 for 128k--262k vocabularies), full-sequence KV caches~\citep{singh2026kvwall}, and autoregressive decoding heads reside entirely in datacenter GPU memory. Conversely, executing monolithic models wholly on consumer hardware encounters unified-memory bandwidth constraints during sequential single-token decoding~\citep{fei2024nitro,xu2025llmnpu,chen2025heterollm,yin2025shadownpu,cai2026npuready,li2026npunotfaster}, leaving 40--50 TOPS client NPUs and 16--64\,GB system RAM largely underutilized. As agentic workloads increase inference token volume amid tightening datacenter memory and power budgets~\citep{stojkovic2025tapas,niu2026tokenpowerbench,hollobit2026ai2027}, this monolithic co-location constitutes a central systems bottleneck.
+
+Addressing this bottleneck motivates \emph{embedding streaming} as an architectural paradigm for edge--cloud foundation model serving. Analogous to how video streaming separates compact bitstream transport from consumer-side decoding, embedding streaming places multimodal encoding, vocabulary lookup, long-context concept caching, and parallel output decoding on consumer AI PCs while streaming compact, end-to-end encrypted \emph{concept embeddings} to shared server GPUs. This partitioning matches each hardware tier to its operational characteristics: client NPUs are well suited to compute-bound encoding and single-pass non-autoregressive decoding~\citep{cai2026npuready,kumar2026forgeugc}, whereas server GPUs are well suited to high-batch parallel reasoning over compressed latent sequences.
+
+To examine the feasibility and quantitative trade-offs of encrypted embedding streaming without requiring trusted server firmware, we design and evaluate \textbf{CODECpilot} (Figure~\ref{fig:arch}). Our study makes four technical contributions:
+\begin{enumerate}
+    \item \textbf{Client--Server Memory Partitioning \& Six-Tier System-RAM Scaling (§\ref{sec:partitioning}, §\ref{sec:eval_d5}).} We formulate an asymmetric split architecture that places vocabulary/\texttt{lm\_head} tables, tiered $8\mathrm{k}$--$128\mathrm{k}$ concept KV buffers, and memory-scaled real open-weight client codecs ($0.35\mathrm{B}$--$17.55\mathrm{B}$ active parameters across 8--64\,GB host RAM tiers) alongside sparse NPU MoE encoding and parallel decoding, reducing server attention complexity by $O((N/K)^2)$ and server VRAM by $2.6\times$--$23.2\times$.
+    \item \textbf{TPM-Keyed Polar-Stiefel Equivariant Serving (§\ref{sec:bifego}).} We combine a hardware Trusted Platform Module (TPM) key-derivation hierarchy, exact Polar projection onto the scaled Stiefel manifold, bilateral orthogonal encryption ($U'_t = L_u U_t R_u$), and two zero-decryption equivariant server trunks—\textbf{FEGO-JEPA} and hardware-co-designed \textbf{Fast-BiFEGO-JEPA}. We prove exact multi-user equivariance (Theorem~\ref{thm:equiv}), universal over-spanning expressivity (Theorem~\ref{thm:univ}), zero single-concept mutual information $I(U_t; U'_t)=0$ with clip-free $(\varepsilon,\delta)$-R\'enyi DP (Theorem~\ref{thm:stiefel}), and zero-decryption Blind Polar Re-Projection for multi-step rollouts (Proposition~\ref{prop:blindpolar}).
+    \item \textbf{Model Adaptation \& Encrypted Alignment (§\ref{sec:adaptation}--\ref{sec:fed}).} We introduce \emph{post-hoc asymmetric extraction} for adapting frozen pretrained checkpoints to embedding streaming and a \emph{split-native pre-training objective} that aligns representations with the Stiefel manifold prior to projection, together with key-invariant, Byzantine- and backdoor-resilient Encrypted Latent DPO (Theorem~\ref{thm:gradinv}).
+    \item \textbf{Pre-Registered Multivariate Evaluation \& Infrastructure Cost Analysis (§\ref{sec:eval}--\ref{sec:economics}).} We conduct five pre-registered MANOVA campaigns ($N=598$ runs) across seven open-weight LLMs (Meta, Google, Microsoft, Mistral, OpenAI), seven multimodal encoders, seven serving paradigms, six client system-RAM tiers (8--64\,GB), and twelve benchmarks, alongside a 10-attack cryptanalysis suite, dual-device hardware measurements, a multi-domain qualitative vision and language gallery (Appendix~\ref{app:qualitative}), and an infrastructure cost analysis relating embedding streaming to datacenter provisioning economics (§\ref{sec:economics}).
+\end{enumerate}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig0_architecture.pdf}
+    \caption{\textbf{Overview of the CODECpilot Split-Inference Architecture.} The client AI PC executes vocabulary and boundary-layer lookup, modality-routed MoE encoding ($2.0$--$2.8\,\mathrm{MB}$ active INT4), Exact Polar-Stiefel projection ($0.056\,\mathrm{ms}$), hardware-TPM bilateral orthogonal encryption ($U'_t = L_u U_t R_u$, $I(U_t; U'_t)=0$), and INT4/INT2 entropy packing ($5.1$--$5.6\,\mathrm{B/tok}$ over TCP). The untrusted server GPU batches multi-user, multi-modal encrypted concept streams through FEGO-JEPA or Fast-BiFEGO-JEPA without decrypting inputs or receiving keys, returning compact encrypted concepts to the client's parallel NPU Talker and private $4.3\,\mathrm{KB}$ personalization adapter.}
+    \label{fig:arch}
+\end{figure*}
+
+%=============================================================================
+\section{Related Work}
+\label{sec:related}
+
+The embedding streaming paradigm—and our CODECpilot reference instantiation—sits at the intersection of feature-level split computing, latent world modeling, equivariant cryptographic inference, and privacy-preserving federated alignment. Reviewing these four threads clarifies the specific architectural gap addressed in Sections~\ref{sec:problem}--\ref{sec:method}.
+
+\paragraph{Feature Coding, KV Compression \& Split Serving.}
+MPEG FCM (ISO/IEC 23088-2)~\citep{eimon2025fcm}, CacheGen~\citep{liu2024cachegen}, SplitCom~\citep{li2026splitcom}, DCVC-RT~\citep{jia2025dcvcrt}, Cosmos Tokenizer~\citep{nvidia2025cosmos}, and LatentDuet~\citep{zhou2026latentduet} compress intermediate features or KV states for transmission, while 3GPP 6G semantic communications~\citep{zhang2025semcom6g,zhang2025secedge6g,lin2026ai6g}, speculative decoding~\citep{leviathan2023speculative}, and split computing~\citep{survey2026splitcomputing,adaptivesplit2025llm,splitwise2025drl,privacysplit2026wan} partition inference across edge--cloud boundaries. Orca~\citep{yu2022orca}, vLLM~\citep{kwon2023vllm}, and~\citet{singh2026kvwall} address server KV-cache scheduling bottlenecks, and QuaRot~\citep{ashkboos2024quarot} and SpinQuant~\citep{liu2025spinquant} exploit orthogonal rotations for low-bit quantization. However, these methods either transmit plaintext activations or execute strictly server-side without implementing encrypted embedding streaming that relocates vocabulary and KV memory onto consumer hardware.
+
+\paragraph{Latent World Models, Equivariant Privacy \& Robust Federated Alignment.}
+VL-JEPA~\citep{vljepa2025}, LLM-JEPA~\citep{llmjepa2025}, DLLM-JEPA~\citep{dllmjepa2026}, V-JEPA~2~\citep{vjepa2_2025}, LeWorldModel~\citep{maes2026leworldmodel}, JEPA-Reasoner~\citep{liu2025jepareasoner}, LCM~\citep{barrault2024lcm}, and Coconut~\citep{hao2024coconut} predict sequences in continuous latent spaces rather than discrete token spaces, providing a basis for concept-level embedding streaming. Regarding cryptographic privacy, permutation-based split obfuscation is vulnerable to inversion attacks~\citep{hidden2025permutation}, while cloud GPU TEEs~\citep{ibarra2025ccgpu,chrapek2025confllm,khan2026blackwellcc} rely on vendor firmware without reducing server memory footprints. ConjFormer~\citep{yukhimchuk2026conjformer}, GELO~\citep{belikov2026gelo}, R\'enyi DP~\citep{mironov2017rdp}, and universal equivariant theory~\citep{villar2021scalars,deng2021vectorneurons} inform our bilateral Stiefel encryption, while FedRLHF~\citep{fan2024fedrlhf}, FedBis~\citep{fedbis2024rlhf}, FedGRPO~\citep{zhu2026fedgrpo}, FedPDPO~\citep{zhu2026fedpdpo}, Distributed DPO~\citep{jiang2026distributed}, Latent-DPO~\citep{deng2026latentdpo}, and Byzantine/backdoor defenses~\citep{blanchard2017krum,yin2018byzantine,bagdasaryan2020backdoor,toso2026byzantine} motivate our zero-decryption alignment protocol. Finally, empirical hardware characterization studies across laptop and mobile SoCs—including Intel laptop NPU measurements~\citep{fei2024nitro}, static-shape and decoding fallback analyses in \texttt{llm.npu}~\citep{xu2025llmnpu} and \texttt{HeteroLLM}~\citep{chen2025heterollm}, stage-level CPU--NPU profiling~\citep{cai2026npuready,li2026npunotfaster} (reporting only $1.05\times$--$1.2\times$ end-to-end decode gains and up to $22\%$--$51\%$ higher energy under naive full-LLM NPU offloading), and NPU scheduling/power benchmarks~\citep{chen2025autoneural,yin2025shadownpu,kumar2026forgeugc,npulatency2026,stojkovic2025tapas,niu2026tokenpowerbench}—document the hardware-workload asymmetry that embedding streaming addresses.
+
+%=============================================================================
+\section{Problem Formulation and Threat Model}
+\label{sec:problem}
+
+\subsection{The Embedding Streaming Formulation}
+Consider a population of $B$ concurrent users with heterogeneous multimodal inputs $x_b^{(m)}$ ($m \in \{\text{text}, \text{vision}, \text{audio}, \text{video}\}$) and context lengths $N$ tokens. In monolithic cloud serving, raw inputs are transmitted to a centralized server that maintains model weights, embedding tables, and full $N$-token KV caches in GPU VRAM $M_{\text{srv}}(B, N)$. Under an \emph{embedding streaming} architecture, each client $b$ executes a local encoder $E^{(m)}$ that aggregates $K$-token spans or sensory frames into $L = N/K$ compact concept matrices $Z_b \in \mathbb{R}^{L \times C \times d_b}$, applies a secret hardware-bound encryption transform $\mathcal{E}_{k_b}$ and low-bit quantizer $Q_b$, and streams the resulting embedding bitstream to an untrusted server predictor $f_\theta$. The server computes encrypted latent predictions $\hat{U}'_b = f_\theta(\{U'_b\}_{b=1}^B)$ across distinct users in a single GPU batch without observing $k_b$, and returns compressed concepts to each client for local decryption $\mathcal{D}_{k_b}$ and parallel output rendering.
+
+\subsection{Taxonomy of Competing Serving Paradigms}
+To evaluate encrypted embedding streaming systematically against existing serving architectures, we benchmark seven paradigms (Table~\ref{tab:positioning}):
+\textbf{P1 (Cloud Monolith HBM)} represents standard datacenter serving with full weights and KV caches in server GPU memory;
+\textbf{P2 (Server KV-Compression / CacheGen)}~\citep{liu2024cachegen} compresses KV caches server-side without client offloading or encryption;
+\textbf{P3 (Cloud GPU TEE)}~\citep{ibarra2025ccgpu,chrapek2025confllm,khan2026blackwellcc} executes monolithic inference inside confidential GPU enclaves, incurring enclave overhead while requiring trust in vendor firmware and leaving memory footprints unchanged;
+\textbf{P4 (Naive Plain Split)} offloads embedding and \texttt{lm\_head} layers to the client while transmitting plaintext intermediate activations;
+\textbf{P5 (Permutation Split)} applies secret channel permutations to split activations, which prior cryptanalysis has shown to be vulnerable to Element-wise Differential Nearest Neighbor (EDNN) inversion~\citep{hidden2025permutation};
+\textbf{P6 (Speculative Edge--Cloud Decoding / SLED)}~\citep{leviathan2023speculative} runs a plaintext local draft model verified in plaintext by the server; and
+\textbf{P7 (CODECpilot DDR-Split)} instantiates encrypted embedding streaming by combining client RAM/NPU offloading of vocabulary, concept KV, and asymmetric codecs with zero-decryption Polar-Stiefel bilateral encryption.
+
+\begin{table*}[t]
+\centering
+\caption{Architectural comparison of the seven serving paradigms evaluated in our pre-registered MANOVA designs.}
+\label{tab:positioning}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Architectural Property} & \textbf{P1: Monolith} & \textbf{P2: CacheGen} & \textbf{P3: GPU TEE} & \textbf{P4: Plain Split} & \textbf{P5: Perm Split} & \textbf{P6: SLED} & \textbf{P7: CODECpilot} \\
+\midrule
+Zero-Key Server Privacy & No & No & Firmware TEE & No & Vulnerable (EDNN) & No & \textbf{Yes ($I(U;U')=0$)} \\
+Client RAM / NPU Offload & $0\,\mathrm{GB}$ & $0\,\mathrm{GB}$ & $0\,\mathrm{GB}$ & Vocab only & Vocab only & Draft model & \textbf{1.0--4.7\,GB (Vocab+KV+Codec)} \\
+Server VRAM Factor (8k--32k) & $1.0\times$ & $1.4$--$1.6\times$ & $0.90\times$ (ovh.) & $1.1$--$1.2\times$ & $1.1$--$1.2\times$ & $1.2\times$ & \textbf{9.1$\times$--23.2$\times$} \\
+Wire Representation & Raw text & Server-side & Raw text & FP16 act. & FP16 act. & Draft tokens & \textbf{INT4/INT2 ($5.1\,\mathrm{B/tok}$)} \\
+Byzantine-Resilient Enc.\ FL & No & No & Enclave-only & No & No & No & \textbf{Yes (Zero Decryption)} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\subsection{Threat Model}
+We consider a strong adversary controlling the cloud inference and aggregation infrastructure (honest-but-curious or active server) who possesses full white-box access to the server parameters $\theta$, the public Edge CODEC weights $E^{(m)}$ and $D^{(m)}$, and all intercepted uplink and downlink ciphertexts across sessions. The adversary seeks to reconstruct private client inputs, identify semantic topics, or infer membership via embedding inversion (Cosine EIA, EDNN), invariant channel-Gram or singular-value spectrum matching, quantization-grid fingerprinting, adaptive Known-Plaintext Procrustes attacks (KPA), or intra-window temporal-Gram classifiers. For federated preference alignment, we further allow up to $42\%$ of participating clients to behave adversarially by injecting scaled sign-flip gradients or stealth semantic backdoor triggers~\citep{bagdasaryan2020backdoor}. Client hardware (TPM/Pluton key store and local RAM/NPU) is trusted; secret keys never leave the client device.
+
+%=============================================================================
+\section{Methodology: Instantiating Embedding Streaming in CODECpilot}
+\label{sec:method}
+
+To ground the embedding streaming paradigm in a concrete, end-to-end verifiable system, we detail the architecture, cryptographic primitives, and training protocols of \textbf{CODECpilot}. Table~\ref{tab:notation} provides a complete reference for all mathematical symbols, dimensions, and protocol variables used throughout this section and in Algorithms~\ref{alg:edge}--\ref{alg:server}.
+
+\begin{table}[t]
+\centering
+\caption{Summary of mathematical notation and protocol symbols.}
+\label{tab:notation}
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lp{5.3cm}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Definition and Dimension / Role} \\
+\midrule
+$B, N, K, L$ & Batch size, context tokens, tokens/concept ($K=16$), concepts ($L=N/K$) \\
+$C, d_b$ & Invariant channel count ($C=32$--$128$) and orthogonal fiber dim.\ ($d_b=16$) \\
+$Z_t, U_t$ & Raw edge concept matrix $\in \mathbb{R}^{C \times d_b}$ and Polar-Stiefel projection $\in \sqrt{C}\,\mathrm{St}(d_b,C)$ \\
+$\kappa_u, \sigma_{u,s}$ & Hardware-sealed 256-bit TPM root secret and epoch-$s$ 512-bit HKDF seed \\
+$L_u^{(s)}, R_u^{(s)}$ & Client-only Haar-uniform bilateral keys in $\mathrm{O}(C) \times \mathrm{O}(d_b)$ for epoch $s$ \\
+$U'_t, \eta_t, \sigma_u$ & Encrypted concept $L_u^{(s)} U_t R_u^{(s)} + \eta_t$, Gaussian DP noise $\eta_t \sim \mathcal{N}(0, \sigma_u^2 I)$ \\
+$W, b$ & TPM key-rotation window ($W \le 8$ concepts) and wire bit-width $b \in \{2,4\}$ \\
+$M, K_{\text{tern}}$ & Contiguous lifted feature slots ($M=4$--$8$) and ternary operators per layer \\
+$f_\theta, f_{\text{ref}}$ & Trainable equivariant server predictor and frozen alignment reference model \\
+$\mathrm{sg}(\cdot), \lambda_{\text{STE}}$ & Stop-gradient operator and split-native Stiefel alignment weight ($0.25$) \\
+$m_\theta, \beta, \lambda$ & Latent DPO preference margin, inverse temperature, and NLL regularizer \\
+$g_{\phi_u}, \mathcal{A}, \eta$ & Client private $4.3\,\mathrm{KB}$ adapter, robust FL aggregator, server learning rate \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Client--Server Partitioning \& Heterogeneous Edge Execution}
+\label{sec:partitioning}
+
+Monolithic serving concentrates three distinct memory consumers on server GPUs: vocabulary matrices, long-context KV caches, and decoding heads. Rather than executing monolithic sequential autoregressive decoding on client NPUs—where low arithmetic intensity and fixed kernel-dispatch overheads limit speedups~\citep{fei2024nitro,xu2025llmnpu,li2026npunotfaster}—CODECpilot partitions workloads across both the client--server boundary and the client AI PC's internal heterogeneous tiers (system RAM, NPU, and CPU/iGPU):
+\begin{enumerate}
+    \item \emph{Vocabulary and boundary-layer offloading (System RAM + CPU/iGPU).} Modern open-weight LLMs employ 128k--262k token vocabularies whose \texttt{embed\_tokens} and \texttt{lm\_head} matrices occupy $1.05\,\mathrm{GB}$ (\texttt{Llama-3.2-1B}), $1.21\,\mathrm{GB}$ (\texttt{Gemma-3-1B}), $2.36\,\mathrm{GB}$ (\texttt{Gemma-2-2B}), and $2.46\,\mathrm{GB}$ (\texttt{Phi-4-mini}) in BF16—accounting for up to $44\%$ of total parameter memory. Hosting vocabulary tables and early/final boundary layers in consumer system RAM removes static parameter pressure from server GPUs while ensuring raw token identifiers never leave the client device.
+    \item \emph{Tiered concept KV-cache buffering (System RAM).} At long contexts ($N=8{,}192$--$32{,}768$), per-token KV caches expand to $14.0$--$24.2\,\mathrm{GB}$ at $B=16$. Following continuous latent modeling~\citep{barrault2024lcm,vljepa2025,liu2025jepareasoner}, CODECpilot aggregates $K=16$ tokens into a single concept representation and buffers historical concept states in client RAM, compressing server attention complexity quadratically by $O((N/K)^2)$ and reducing server VRAM by an order of magnitude.
+    \item \emph{Heterogeneous MoE encoding, single-pass parallel decoding, and lightweight CPU/iGPU dispatch.} Multimodal inputs $x^{(m)}$ are encoded via a Top-2 of 6 sparse MoE encoder~\citep{cui2026moemb} ($12.11\,\mathrm{M}$ total parameters, $6.06\,\mathrm{MB}$ INT4; $2.0$--$2.8\,\mathrm{MB}$ active at $66.7\%$ sparsity) using NPU-compatible depthwise-separable convolutions~\citep{chen2025autoneural}. On the downlink, a parallel Edge Talker decodes $K$-token concepts in a single non-autoregressive pass—raising arithmetic intensity by loading decoder weights once per $K$-token concept rather than once per token. Within the client AI PC, operators are mapped heterogeneously by compute density: compute-bound multimodal encoders (e.g., $224^2$ vision and audio frames) and low-power single-pass parallel decoding execute on the NPU, whereas dispatch-sensitive small-graph operations—lightweight text chunking, vocabulary lookup, compact SVD Polar projection, and TPM-seeded Mezzadri QR encryption—execute on CPU cores or iGPU to avoid fixed NPU dispatch latency. For video streams, keyframes (every $G=8$ frames) are coded at INT4 while strictly equivariant temporal residuals $\Delta'_t = (Z_t - Z_{t-1})Q_u$ use dead-zone coarse INT2 P-frames. For high-resolution visual reconstruction, the client decoder optionally appends a lightweight post-decoding residual detail refiner (\texttt{ClientDetailRefiner}, $1.97\,\mathrm{M}$ parameters, $3.93\,\mathrm{MB}$ FP16, $4.01\,\mathrm{ms}$ GPU) trained with L1, local-SSIM, and Sobel edge losses strictly after decryption—analogous to consumer-side video post-processing and neural super-resolution without increasing wire bitrate or disclosing keys (Appendix~\ref{app:qualitative}).
+\end{enumerate}
+
+\paragraph{Memory-Tiered Client Instantiations (8\,GB -- 64\,GB).}
+A fixed small edge codec leaves the bulk of system RAM unused on mid-range and workstation AI PCs. To examine how embedding streaming scales when client-resident parameter capacity grows with installed system memory, we define six concrete runtime tiers (\texttt{M1\_8G} through \texttt{M6\_64G} in \texttt{src/codecpilot/memory\_tiers.py}), each sized within realistic OS-reserved memory budgets ($\le 2.5$ to $\le 42.0\,\mathrm{GB}$ usable RAM). Lower tiers (\texttt{8\,GB}, \texttt{16\,GB}) host quantized or BF16 1B-class boundary slices ($0.35\mathrm{B}$--$1.24\mathrm{B}$ parameters, $8\mathrm{k}$--$16\mathrm{k}$ local KV) and delegate $65\%$--$85\%$ of trunk depth to the server. Mid-range tiers (\texttt{24\,GB}, \texttt{32\,GB}) host 3.8B--7.25B open-weight models (\texttt{Phi-4-mini}, INT8 \texttt{Mistral-7B-v0.3} with \texttt{Gemma-2-2B} refiner, $32\mathrm{k}$--$64\mathrm{k}$ local KV) and 3--4 multimodal encoders. High-memory workstation tiers (\texttt{48\,GB}, \texttt{64\,GB}) keep multi-specialist BF16 ensembles simultaneously resident in system RAM ($11.1\mathrm{B}$--$17.55\mathrm{B}$ parameters across \texttt{Mistral-7B-v0.3}, \texttt{Ministral-3-3B}, \texttt{Phi-4-mini}, and \texttt{Gemma-2-2B}, plus 5--7 multimodal encoders and hierarchical $96\mathrm{k}$--$128\mathrm{k}$ concept KV), fused through a Pre-Norm Residual Polar-STE bridge with skip connections and LayerScale so server trunk depth shrinks to $12\%$--$18\%$ while zero-key cryptographic secrecy remains invariant.
+
+\subsection{TPM Key Hierarchy, Polar-Stiefel Encryption \& Equivariant Server Trunks}
+\label{sec:bifego}
+
+\paragraph{Hardware TPM Key Hierarchy and Scope of Use.}
+A central security requirement is that secret cryptographic keys remain hardware-bound on the client AI PC and never enter server memory. CODECpilot enforces a four-stage hardware key hierarchy:
+\begin{enumerate}
+    \item \emph{Shielded hardware root ($\kappa_u$).} Each client AI PC provisions a non-exportable 256-bit device secret $\kappa_u \in \{0,1\}^{256}$ inside its hardware Trusted Platform Module (TPM~2.0 / Microsoft Pluton). The root secret $\kappa_u$ is never exported in plaintext to main RAM or transmitted over the network.
+    \item \emph{Epoch seed derivation via HKDF-SHA256.} Every $W \le 8$ concepts (epoch index $s$), the TPM/enclave executes a hardware-backed keyed HMAC to derive a 512-bit ephemeral pseudorandom seed:
+    \begin{equation}
+        \sigma_{u,s} = \mathrm{HKDF\text{-}SHA256}\big(\kappa_u,\; \text{``CODECpilot''} \parallel u \parallel s\big),
+        \label{eq:tpm_hkdf}
+    \end{equation}
+    where $u$ denotes the client identifier, $s$ is a monotonically incrementing session epoch counter, and $\parallel$ denotes byte concatenation. Upon advancing to epoch $s+1$, the client immediately zeroizes $\sigma_{u,s}$ and its derived matrices from RAM, enforcing forward secrecy against adaptive known-plaintext attacks (Attack~9).
+    \item \emph{Haar-uniform orthogonal synthesis (Mezzadri QR).} Using $\sigma_{u,s}$ to seed a local ChaCha20 CSPRNG, the client samples two independent i.i.d.\ standard Gaussian matrices $G_L \in \mathbb{R}^{C \times C}$ and $G_R \in \mathbb{R}^{d_b \times d_b}$, computes QR factorizations $G_L = \tilde{Q}_L R_L$ and $G_R = \tilde{Q}_R R_R$, and applies Mezzadri's diagonal sign correction~\citep{mezzadri2007haar}:
+    \begin{equation}
+        L_u^{(s)} = \tilde{Q}_L \mathrm{diag}\big(\mathrm{sign}(\mathrm{diag}(R_L))\big) \in \mathrm{O}(C),
+        \label{eq:mezzadri}
+    \end{equation}
+    with $R_u^{(s)} \in \mathrm{O}(d_b)$ constructed identically from $G_R$ ($0.148\,\mathrm{ms}$ total CPU latency). Here $\tilde{Q}_L$ is the orthogonal QR factor, $\mathrm{diag}(R_L)$ extracts the diagonal entries of the upper-triangular factor $R_L$, and $\mathrm{sign}(\cdot)$ enforces strict Haar uniformity on the orthogonal group $\mathrm{O}(C)$.
+    \item \emph{Client-only encryption and decryption boundary.} The pair $(L_u^{(s)}, R_u^{(s)})$ is used exclusively on the client twice per request: during \emph{uplink encryption} $U'_t = L_u^{(s)} U_t R_u^{(s)} + \eta_t$ prior to quantization, and during \emph{downlink decryption} $\hat{U}_t = (L_u^{(s)})^\top \hat{U}'_t (R_u^{(s)})^\top$ upon receiving the server's encrypted prediction. The untrusted server GPU never receives $\kappa_u$, $\sigma_{u,s}$, $L_u^{(s)}$, or $R_u^{(s)}$.
+\end{enumerate}
+For brevity, we omit the superscript $(s)$ when referring to a fixed epoch.
+
+\paragraph{Over-Spanning FEGO-JEPA ($\mathrm{O}(d_b)$-Equivariant).}
+Prior equivariant transformers suffer expressivity collapse when the invariant channel count $C$ is smaller than the orthogonal fiber dimension $d_b$, or ill-conditioning when $C = d_b$. \textbf{FEGO-JEPA} resolves both issues using over-spanning fibers $C = 32 = 2 d_b$ (bounding the Marchenko--Pastur condition number to $\kappa(Z) \approx 5.83$) over right-encrypted inputs $Z'_u = (Z_u + \varepsilon_u) Q_u \in \mathbb{R}^{L \times C \times d_b}$, where $Q_u \in \mathrm{O}(d_b)$ is the secret fiber rotation and $\varepsilon_u$ is optional Gaussian DP noise. Its layers compose cuBLAS channel-mixing linear maps, fiber-norm RMSNorm, SDPA-fused ALiBi equivariant attention, and an $\mathrm{O}(d_b)$-invariant reduced Gram-Operator FFN:
+\begin{equation}
+\begin{aligned}
+    \mathrm{FEGO\text{-}FFN}(X')_l &= \tfrac{1}{\sqrt{m}} A_l (B_l X'_l) \\
+    &\quad + W_{\text{out}}\!\big(\mathrm{SiLU}(g_l) \odot W_v X'_l\big),
+\end{aligned}
+\label{eq:fego_ffn}
+\end{equation}
+where $X'_l \in \mathbb{R}^{C \times d_b}$ is the encrypted hidden tensor at concept position $l \in \{1,\dots,L\}$, $m$ is the low-rank mixing width, $A_l \in \mathbb{R}^{C \times m}$, $B_l \in \mathbb{R}^{m \times C}$, and channel gate $g_l \in \mathbb{R}^{C}$ are synthesized dynamically by an MLP over the $\mathrm{O}(d_b)$-invariant reduced Gram matrix $G_l = \frac{1}{\sqrt{d_b}} U_l V_l^\top \in \mathbb{R}^{r \times r}$ ($r=16$, with $U_l, V_l \in \mathbb{R}^{r \times d_b}$ linear channel projections of $X'_l$), $W_v, W_{\text{out}} \in \mathbb{R}^{C \times C}$ are learned channel-mixing weights, and $\odot$ denotes element-wise channel gating.
+
+\begin{theorem}[Exact Multi-User Orthogonal Equivariance]
+\label{thm:equiv}
+For any batch $\{Z_b\}_{b=1}^B \subset \mathbb{R}^{L \times C \times d_b}$ and distinct secret keys $\{Q_b\}_{b=1}^B \subset \mathrm{O}(d_b)$, FEGO-JEPA satisfies $f_\theta(Z_b Q_b) = f_\theta(Z_b) Q_b$ for all $b \in \{1,\dots,B\}$, permitting exact local decryption $f_\theta(Z_b Q_b) Q_b^\top = f_\theta(Z_b)$ without transmitting keys to the server.
+\end{theorem}
+
+\begin{theorem}[Universal Equivariant Expressivity \& Rank Cap]
+\label{thm:univ}
+When $C \ge d_b$ and $Z_l \in \mathbb{R}^{C \times d_b}$ has generic rank $d_b$, any continuous $\mathrm{O}(d_b)$-equivariant map admits an exact representation $F(Z)_l = M_l(\{Z_s Z_r^\top\}) Z_l$ parameterized solely by $\mathrm{O}(d_b)$-invariant Gram scalars~\citep{villar2021scalars}. Conversely, when $C < d_b$, single-step equivariant outputs remain confined to $\mathrm{rowspan}(Z_l) \subsetneq \mathbb{R}^{d_b}$, capping expected continuous reconstruction $R^2 \le C / d_b$ on isotropic targets.
+\end{theorem}
+
+\paragraph{Bilateral Fast-BiFEGO-JEPA, Exact Polar-Stiefel Secrecy \& Clip-Free RDP.}
+Right-only rotation leaves channel Gram matrices $Z_t Z_t^\top$ invariant, whereas raw bilateral rotation $L_u Z_t R_u$ preserves singular-value spectra $\sigma(Z_t)$, enabling spectral fingerprinting. We close both side-channels simultaneously:
+\begin{enumerate}
+    \item \emph{Exact Polar projection onto $\mathrm{St}(d_b, C)$.} Given compact SVD $Z_t = W_t \Sigma_t V_t^\top$ ($W_t \in \mathbb{R}^{C \times d_b}$, diagonal $\Sigma_t \in \mathbb{R}^{d_b \times d_b}$, $V_t \in \mathbb{R}^{d_b \times d_b}$; $0.056\,\mathrm{ms}$ on CPU), the client discards $\Sigma_t$ and projects onto the scaled Stiefel manifold $U_t = \sqrt{C}\, W_t V_t^\top$ (satisfying $U_t^\top U_t = C I_{d_b}$) before computing $U'_t = L_u U_t R_u + \eta_t$. Equalizing all $d_b$ singular values acts as an isotropic quantization preconditioner for INT2 streaming (cf.\ QuaRot~\citep{ashkboos2024quarot}, SpinQuant~\citep{liu2025spinquant}) and fixes $\|U_t\|_F = \sqrt{C d_b}$ deterministically, yielding clip-free $L_2$ sensitivity $\Delta_2 = 2$ for exact R\'enyi Differential Privacy~\citep{mironov2017rdp}.
+    \item \emph{Right-associated Fast-BiFEGO-JEPA.} To avoid the quadratic intermediate footprint of left-associated ternary products $(A_k B_k^\top)C_k$, Fast-BiFEGO lifts $U'_t$ via associative right-Gram odd powers $U'_t((U'_t)^\top U'_t)^k$ into $M$ contiguous feature slots $S^{(0)} \in \mathbb{R}^{B \times L \times M \times C d_b}$ and evaluates $K_{\text{tern}}$ right-associated ternary operators per layer:
+    \begin{equation}
+        T_k = A_k \big(B_k^\top C_k\big), \qquad B_k^\top C_k \in \mathbb{R}^{d_b \times d_b},
+        \label{eq:fast_ternary}
+    \end{equation}
+    where $A_k, B_k, C_k \in \mathbb{R}^{C \times d_b}$ are learned scalar linear combinations across the $M$ equivariant slots for ternary branch $k \in \{1,\dots,K_{\text{tern}}\}$. Computing the compact $d_b \times d_b$ product $B_k^\top C_k$ first reduces intermediate VRAM by $4\times$ and ternary FLOPs by $2\times$ while preserving exact bilateral equivariance $(L A R)((L B R)^\top(L C R)) = L A(B^\top C) R$, accelerating Blackwell BF16 execution by $9.1\times$--$9.3\times$.
+\end{enumerate}
+
+\begin{theorem}[Exact Polar-Stiefel Single-Concept Secrecy \& Clip-Free RDP]
+\label{thm:stiefel}
+Let $U_t \in \sqrt{C}\,\mathrm{St}(d_b, C)$ and $(L_u, R_u) \sim \mathrm{Haar}(\mathrm{O}(C)\times\mathrm{O}(d_b))$ independently. Then $U'_t = L_u U_t R_u$ is Haar-uniform on $\sqrt{C}\,\mathrm{St}(d_b, C)$ independently of $U_t$, establishing zero mutual information $I(U_t;\, U'_t) = 0$. Furthermore, because unit-scaled $\hat{U}_t = U_t / \sqrt{C d_b}$ satisfies $\|\hat{U}_t\|_F \equiv 1$ identically, adding isotropic Gaussian noise $\eta_t \sim \mathcal{N}(0, \sigma_u^2 I)$ across a $W$-concept window satisfies exact clip-free $(\alpha, \frac{2 W \alpha}{\sigma_u^2})$-RDP~\citep{mironov2017rdp} without clipping bias.
+\end{theorem}
+
+\begin{proposition}[Zero-Decryption Blind Polar Re-Projection]
+\label{prop:blindpolar}
+For any drifted or quantized intermediate prediction $A \in \mathbb{R}^{C \times d_b}$ and any bilateral key $(L_u, R_u) \in \mathrm{O}(C)\times\mathrm{O}(d_b)$, the Polar factor satisfies $\mathrm{Polar}(L_u A R_u) = L_u\,\mathrm{Polar}(A)\,R_u$. Consequently, the untrusted server GPU can re-project encrypted multi-step rollout states onto $\sqrt{C}\,\mathrm{St}(d_b, C)$ at every autoregressive step without decryption or user keys.
+\end{proposition}
+
+\subsection{Adapting Pre-Trained and Next-Generation Frontier Models}
+\label{sec:adaptation}
+
+Deploying encrypted embedding streaming across both existing open-weight checkpoints and future frontier training runs requires two complementary adaptation mechanisms.
+
+\paragraph{Post-Hoc Asymmetric Extraction (Frozen Checkpoints).}
+Given an unmodified frozen frontier LLM (e.g., \texttt{Llama-3.2}, \texttt{Gemma-2/3}, \texttt{Phi-4-mini}, \texttt{Mistral-7B}), the client hosts \texttt{embed\_tokens}, Layer~1, and \texttt{lm\_head} locally while distilling a compact ($<0.2\%$ parameter) bilaterally equivariant Polar-Stiefel bridge over cut-layer representation pairs $(h^{(1)} \mapsto h^{(\text{last})})$. To preserve semantics under Stiefel projection and low-bit transport, the client adapter is trained with Straight-Through Polar-Aware Estimation (STE), $U_t^{\text{STE}} = Z_t + \mathrm{sg}(\mathrm{Polar}(Z_t) - Z_t)$ (where $\mathrm{sg}(\cdot)$ stops gradients through the SVD factor while forwarding exact Stiefel values), combined with per-concept Quantization-Aware Training (QAT-STE).
+
+\paragraph{Split-Native Pre-Training Objective (Next-Generation Models).}
+Post-hoc splitting of an unregularized model discards information encoded in anisotropic singular values ($\|\mathrm{Polar}(Z_t) - Z_t\|_F \gg 0$). When frontier models are trained or continued-pre-trained under our split-native objective,
+\begin{equation}
+\begin{aligned}
+    \mathcal{L}_{\text{split-native}} &= \mathcal{L}_{\text{JEPA}}\!\big(f_\theta(U^{\text{STE}}_{<t}),\, U_t\big) \\
+    &\quad + \lambda_{\text{STE}}\,\big\|\mathrm{Polar}(Z_t) - Z_t\big\|_F^2,
+\end{aligned}
+    \label{eq:split_native}
+\end{equation}
+the first term $\mathcal{L}_{\text{JEPA}}$ measures cosine/MSE prediction error between the equivariant server output $f_\theta(U^{\text{STE}}_{<t})$ (conditioned on preceding Polar-STE concepts $U^{\text{STE}}_{<t}$) and the target Stiefel concept $U_t$, while the second term—weighted by scalar $\lambda_{\text{STE}}=0.25$—penalizes the squared Frobenius distance between raw encoder outputs $Z_t$ and their exact polar projections $\mathrm{Polar}(Z_t)$. As shown in Section~\ref{sec:eval_d2}, this regularizer reduces pre-polar spectral distortion by $24\times$ and improves encrypted INT2 retention.
+
+\subsection{Key-Invariant Federated Alignment \& Personalization}
+\label{sec:fed}
+
+To align the shared server predictor $\theta$ from user binary preference feedback without exposing prompts or responses, clients transmit encrypted preference tuples $(U'_u, Y'_{u,w}, Y'_{u,l})$—consisting of encrypted prompt $U'_u$, preferred encrypted target $Y'_{u,w}$, and dispreferred encrypted target $Y'_{u,l}$—and optimize \emph{Encrypted Latent DPO (LDPO)} relative to a frozen reference predictor $f_{\text{ref}}$:
+\begin{align}
+    m_\theta &= \big(\|f_{\text{ref}}(U'_u)-Y'_{u,w}\|_F^2 - \|f_\theta(U'_u)-Y'_{u,w}\|_F^2\big) \nonumber\\
+             &\quad - \big(\|f_{\text{ref}}(U'_u)-Y'_{u,l}\|_F^2 - \|f_\theta(U'_u)-Y'_{u,l}\|_F^2\big), \label{eq:ldpo_margin}\\
+    \mathcal{L}_{\text{LDPO}}(\theta) &= -\mathbb{E}\big[\log\sigma(\beta m_\theta)\big] + \lambda\,\|f_\theta(U'_u) - Y'_{u,w}\|_F^2. \label{eq:ldpo_loss}
+\end{align}
+In Eqs.~(\ref{eq:ldpo_margin})--(\ref{eq:ldpo_loss}), $m_\theta \in \mathbb{R}$ is the latent log-likelihood-ratio preference margin (positive when $f_\theta$ moves closer to $Y'_{u,w}$ and farther from $Y'_{u,l}$ than $f_{\text{ref}}$), $\sigma(\cdot)$ is the logistic sigmoid, $\beta > 0$ controls preference sharpness, and $\lambda > 0$ weights an auxiliary supervised anchor preventing representation drift away from $Y'_{u,w}$. To accommodate conflicting user style preferences privately, each client augments its local Edge Talker with an on-device rank-8 residual adapter $g_{\phi_u}(\hat{y}) = \hat{y} + W_{2,u}\mathrm{SiLU}(W_{1,u}\hat{y})$ ($W_{1,u}\in\mathbb{R}^{8 \times d}, W_{2,u}\in\mathbb{R}^{d \times 8}$, totaling $4.3\,\mathrm{KB}$ at INT4) updated exclusively on decrypted local outputs.
+
+\begin{theorem}[Key-Invariant Optimization \& Byzantine Resilience]
+\label{thm:gradinv}
+Under Theorems~\ref{thm:equiv} and~\ref{thm:stiefel}, $\nabla_\theta \mathcal{L}_{\text{JEPA/LDPO}}(\text{encrypted}) = \nabla_\theta \mathcal{L}_{\text{JEPA/LDPO}}(\text{plaintext})$ identically for all secret keys $(L_k, R_k)$. Consequently, honest encrypted client updates $\Delta \theta_k$ reside in the exact plaintext parameter geometry, allowing parameter-space Byzantine-resilient aggregators $\mathcal{A} \in \{\text{Coord-Median}, \text{Trimmed-Mean}, \text{Multi-Krum}\}$~\citep{yin2018byzantine,blanchard2017krum} to preserve their theoretical breakdown guarantees without server decryption.
+\end{theorem}
+
+\paragraph{Walkthrough of Protocols (Algorithms~\ref{alg:edge} and~\ref{alg:server}).}
+Algorithm~\ref{alg:edge} executes entirely on the client AI PC: Lines~1--3 refresh ephemeral TPM-derived keys $(L_u^{(s)}, R_u^{(s)})$ every $W=8$ concepts via Eqs.~(\ref{eq:tpm_hkdf})--(\ref{eq:mezzadri}) and zeroize the prior epoch seed; Line~4 maps raw modality input $x^{(m)}$ through the offloaded client encoder into $Z \in \mathbb{R}^{L \times C \times d_b}$; Lines~5--6 compute compact SVD and exact Polar projection onto $\sqrt{C}\,\mathrm{St}(d_b, C)$; Lines~7--8 apply bilateral orthogonal encryption and optional clip-free Gaussian DP noise $\eta_t \sim \mathcal{N}(0, \sigma_u^2 I)$; Lines~9--10 perform per-concept symmetric $b$-bit quantization ($\mathrm{Quant}_b$), zlib entropy packing, and TCP transmission; and Lines~11--15 unpack, decrypt via $(L_u^{(s)})^\top (\cdot) (R_u^{(s)})^\top$, apply the private $4.3\,\mathrm{KB}$ personalization residual $g_{\phi_u}$, and render outputs via the parallel Edge Talker or offloaded \texttt{lm\_head}. Algorithm~\ref{alg:server} runs on the untrusted server GPU without keys: Lines~1--2 batch heterogeneous users and lift ciphertexts into $M$ contiguous slots $S^{(0)}$; Lines~3--6 apply $N_L$ BF16 layers of bilaterally invariant RMSNorm ($\mathrm{BiRMSNorm}$), ALiBi-biased SDPA attention, right-associated ternary mixing (Eq.~\ref{eq:fast_ternary}), and slot aggregation ($\mathrm{SlotMix}$); Line~7 applies zero-decryption Blind Polar Re-Projection (Proposition~\ref{prop:blindpolar}) before quantizing downlink packets; and Lines~8--9 aggregate encrypted LDPO updates $\{\Delta\theta_k\}_{k=1}^K$ via robust rule $\mathcal{A}$ with step size $\eta$. Full proofs of Theorems~\ref{thm:equiv}--\ref{thm:gradinv} and Proposition~\ref{prop:blindpolar} appear in Appendix~\ref{app:proofs}.
+
+\begin{algorithm}[t]
+\caption{Client AI-PC TPM Key Derivation, Polar-Stiefel Encoding \& Personalized Decoding}
+\label{alg:edge}
+\footnotesize
+\KwIn{Input $x^{(m)}$, TPM secret $\kappa_u$, epoch $s$, window $W=8$, bit-width $b\in\{2,4\}$, DP std.\ $\sigma_u$}
+\KwOut{Decoded output $\hat{y}^{(m)}$ (or $K$ parallel tokens)}
+\If{$s \bmod W = 0$}{
+  $\sigma_{u,s} \leftarrow \mathrm{HKDF}(\kappa_u, \text{``CODECpilot''}\parallel u\parallel s)$; zeroize $\sigma_{u,s-1}$\;
+  $(L_u^{(s)}, R_u^{(s)}) \leftarrow \mathrm{MezzadriQR}(\sigma_{u,s}) \in \mathrm{O}(C)\times\mathrm{O}(d_b)$ \tcp*{Eq.~\ref{eq:mezzadri}}
+}
+$Z \leftarrow \mathrm{ClientEnc}_{\text{RAM/NPU}}^{(m)}(x^{(m)}) \in \mathbb{R}^{L \times C \times d_b}$ \tcp*{Offloaded Vocab/MoE}
+$W_t, \Sigma_t, V_t^\top \leftarrow \mathrm{SVD}(Z_t)$; \; $U_t \leftarrow \sqrt{C}\, W_t V_t^\top$ \tcp*{Exact Polar $\mathrm{St}(d_b, C)$}
+$U'_t \leftarrow L_u^{(s)} U_t R_u^{(s)} + \eta_t$, \; $\eta_t \sim \mathcal{N}(0, \sigma_u^2 I)$ \tcp*{$I(U_t; U'_t)=0$}
+$p_{\text{up}} \leftarrow \mathrm{ZlibPack}(\mathrm{Quant}_b(U'))$; \; Transmit $p_{\text{up}}$ over TCP\;
+Receive $p_{\text{dn}}$; \; $\hat{U}' \leftarrow \mathrm{Dequant}_b(\mathrm{ZlibUnpack}(p_{\text{dn}}))$\;
+$\hat{U} \leftarrow (L_u^{(s)})^\top \hat{U}' (R_u^{(s)})^\top$; \; $\tilde{U} \leftarrow \hat{U} + g_{\phi_u}(\hat{U})$ \tcp*{$4.3\,\mathrm{KB}$ adapter}
+\Return{$\hat{y}^{(m)} \leftarrow \mathrm{Talker}_{\text{RAM/NPU}}^{(m)}(\tilde{U})$} \tcp*{Parallel $K$-tok / \texttt{lm\_head}}
+\end{algorithm}
+
+\begin{algorithm}[t]
+\caption{Zero-Decryption Server Fast-BiFEGO Serving \& Byzantine-Resilient Encrypted LDPO}
+\label{alg:server}
+\footnotesize
+\KwIn{Concurrent encrypted requests $\{U'_b\}_{b=1}^B$ (distinct keys), server weights $\theta$, robust aggregator $\mathcal{A}$, step size $\eta$}
+\KwOut{Encrypted predictions $\{\hat{U}'_b\}_{b=1}^B$ and updated weights $\theta'$}
+\tcp{1. Multi-Tenant Continuous Batching (Zero Keys)}
+Assemble $U'_{\text{batch}} \in \mathbb{R}^{B \times L \times C \times d_b}$ across users and modalities\;
+Lift slots $S^{(0)} \leftarrow [U',\, U'((U')^\top U'),\, \dots] \in \mathbb{R}^{B \times L \times M \times C d_b}$\;
+\For{layer $\ell = 1 \dots N_L$ in BF16}{
+  $H \leftarrow \mathrm{SDPA\text{-}ALiBi}(\mathrm{BiRMSNorm}(S^{(\ell-1)}))$ \tcp*{Key-invariant scores}
+  Compute $T_k \leftarrow A_k (B_k^\top C_k)$ ($B_k^\top C_k \in \mathbb{R}^{d_b \times d_b}$) \tcp*{Eq.~\ref{eq:fast_ternary}}
+  $S^{(\ell)} \leftarrow S^{(\ell-1)} + \mathrm{SlotMix}(H, T_1, \dots, T_{K_{\text{tern}}})$\;
+}
+Return $\hat{U}'_b \leftarrow \mathrm{Quant}_b(\mathrm{Polar}(S^{(N_L)}_{b, -1, 0}))$ to each client $b$ \tcp*{Prop.~\ref{prop:blindpolar}}
+\tcp{2. Zero-Decryption Byzantine/Backdoor-Resilient Fed-HITL}
+Collect encrypted LDPO client updates $\{\Delta\theta_k\}_{k=1}^K$ via Eq.~(\ref{eq:ldpo_loss})\;
+$\theta' \leftarrow \theta + \eta\,\mathcal{A}(\{\Delta\theta_k\}_{k=1}^K)$ \tcp*{Coord-Median / Multi-Krum}
+\end{algorithm}
+
+%=============================================================================
+\section{Experimental Evaluation}
+\label{sec:eval}
+
+\subsection{Experimental Setup \& Pre-Registered DoE Protocol}
+\label{sec:setup}
+
+All experiments are conducted in PyTorch 2.11 (CUDA 12.8) and OpenVINO 2026.5.1 on a Copilot+ PC comprising an \textbf{Intel Core Ultra 9 386H} (16 CPU cores, \textbf{Intel AI Boost NPU}, integrated GPU, 64\,GB unified RAM) paired with an \textbf{NVIDIA GeForce RTX 5070 Laptop GPU} ($8.52\,\mathrm{GB}$ GDDR7, instrumented via live NVML power telemetry).
+
+To eliminate confounding from model capacity or benchmark difficulty, we pre-registered (\texttt{DESIGN\_OF\_EXPERIMENTS\_V3.md} and \texttt{DESIGN\_OF\_EXPERIMENTS\_V4\_MEMORY\_TIERS.md}) five orthogonal Design-of-Experiments (DoE) campaigns~\citep{montgomery2017doe} totaling $N=598$ real-silicon runs across \textbf{7 open-weight LLMs (0.77B--7.25B)}, \textbf{7 multimodal foundation encoders}, \textbf{7 competing serving paradigms} (Table~\ref{tab:positioning}), \textbf{6 client system-memory tiers (8--64\,GB)}, and \textbf{12 standard benchmarks}. Each run records a joint multivariate response vector
+\begin{equation*}
+    \mathbf{Y} = \big[\text{Util.\%},\; \text{Sec.\%},\; \log_{10}\text{VRAM+E},\; \log_{10}\text{Tok/W}\big]^\top,
+\end{equation*}
+comprising benchmark utility retention (\%), live zero-key cryptographic secrecy (\%), $\log_{10}$ combined server VRAM and energy savings ratio, and $\log_{10}$ effective throughput efficiency (extended to a 5D response separating server VRAM and NVML energy in Design~V). We analyze $\mathbf{Y}$ via exact Type-III MANOVA (Pillai's Trace $V$, Wilks' $\Lambda$, cross-checked against \texttt{statsmodels} to $<10^{-14}$), distribution-free 10,000-permutation blocked PERMANOVA~\citep{anderson2001permanova}, Jonckheere--Terpstra ordered trend tests, orthogonal polynomial contrasts, and block-adjusted Tukey HSD / Holm--Bonferroni post-hoc contrasts. Table~\ref{tab:manova_master} summarizes the omnibus statistical results across all five designs.
+
+\begin{table*}[t]
+\centering
+\caption{Summary of pre-registered DoE and formal MANOVA campaigns ($N=598$ real-silicon runs). All five omnibus multivariate tests and 10,000-permutation blocked PERMANOVAs reject $H_0$ at $p=0.0001$.}
+\label{tab:manova_master}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Pre-Registered DoE Campaign} & \textbf{$N$ ($\text{df}_E$)} & \textbf{Pillai's $V$ ($F$, $p$)} & \textbf{Wilks' $\Lambda$ ($\eta^2$)} & \textbf{10k-PERMANOVA} & \textbf{Primary Outcome} & \textbf{Secrecy} & \textbf{Server VRAM / Energy} \\
+\midrule
+\textbf{I. 7-Paradigm $\times$ 7-LLM $\times$ 8-Bench} & 168 (146) & \textbf{2.6639} ($48.5$, $4.2\times10^{-122}$) & \textbf{7.44$\times$10$^{-6}$} ($0.948$) & $R^2=0.854, p=0.0001$ & $86.4\%$ vs.\ $92.9\%$ ($p_{\text{Tukey}}=0.068$ n.s.) & \textbf{94.66\%} vs.\ $0\%$ & \textbf{9.1--14.1$\times$ VRAM} ($+1.66\log_{10}$) \\
+\textbf{II. $3\times3\times2$ Client-RAM Scaling} & 54 (40) & \textbf{1.9957} ($4385$, $5.6\times10^{-98}$) & \textbf{4.49$\times$10$^{-19}$} ($0.998$) & $R^2=0.892, p=0.0001$ & Tier~3 ($4.7\,\mathrm{GB}$ RAM): \textbf{2,375 tok/s} & --- & \textbf{16.58$\times$ avg / 23.21$\times$ @ 32k} \\
+\textbf{III. 7-Paradigm $\times$ 4-Enc $\times$ 4-MM} & 112 (99) & \textbf{2.9798} ($48.2$, $8.3\times10^{-102}$) & \textbf{5.56$\times$10$^{-18}$} ($1.000$) & $R^2=0.981, p=0.0001$ & \textbf{82.50\%} vs.\ $79.73\%$ (highest) & \textbf{96.64\%} vs.\ $0\%$ & \textbf{$+1.16\log_{10}$ / $+3.83\log_{10}$ wire} \\
+\textbf{IV. Post-Hoc Frozen Frontier Retrofit} & 48 (36) & \textbf{1.0170} ($4.49$, $8.6\times10^{-6}$) & \textbf{5.26$\times$10$^{-4}$} ($0.919$) & $R^2=0.836, p=0.0001$ & \textbf{77.35\%} vs.\ $77.16\%$ ($p_{\text{Tukey}}=1.000$) & \textbf{95.32\%} vs.\ $0\%$ & \textbf{148$\times$ lower E} ($0.09$--$0.13\,\mathrm{ms}$) \\
+\textbf{V. 6-Tier System-RAM (8--64\,GB)} & 216 (197) & \textbf{2.2205} ($31.5$, $1.8\times10^{-107}$) & \textbf{3.75$\times$10$^{-4}$} ($0.794$) & $R^2=0.666, p=0.0001$ & Quality $40.8\%\to71.7\%$ (JT $Z=+10.65$) & \textbf{94.5--95.6\%} (inv.) & \textbf{2.6$\times\to$21.4$\times$ VRAM} ($1.51\to0.48\,\mathrm{J/1k}$) \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\subsection{Design I: 7-Paradigm \texorpdfstring{$\times$}{x} 7-LLM \texorpdfstring{$\times$}{x} 8-Benchmark MANOVA (\texorpdfstring{$N=168$}{N=168})}
+\label{sec:eval_d1}
+
+Design~I compares all seven serving paradigms across seven open-weight frontier LLMs (Table~\ref{tab:d1_models}) and eight text and long-context benchmarks: MMLU (57 subjects~\citep{hendrycks2021mmlu}), GSM8K~\citep{cobbe2021gsm8k}, HumanEval+MBPP~\citep{chen2021humaneval}, ARC-Challenge, HellaSwag~\citep{zellers2019hellaswag}, BoolQ+SQuAD~v2~\citep{clark2019boolq,rajpurkar2018squad2}, TruthfulQA~\citep{lin2022truthfulqa}, and LongContext WikiText-103 ($3$ randomized balanced replicate blocks, $N=168$, $\text{df}_E=146$).
+
+\begin{table*}[t]
+\centering
+\caption{Design~I live RTX~5070 telemetry and server VRAM footprint ($N=8{,}192, B=16$) across seven open-weight frontier LLMs (0.77B--7.25B). Exact VRAM byte reductions ($9.1\times$--$14.1\times$) are hardware-invariant across GDDR7 and HBM3e/HBM4.}
+\label{tab:d1_models}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Open-Weight Frontier LLM} & \textbf{Params ($d$)} & \textbf{Vocab (BF16)} & \textbf{Live AR tok/s} & \textbf{Live J/1k} & \textbf{P1 VRAM (8k)} & \textbf{P7 VRAM (8k)} & \textbf{VRAM Ratio} & \textbf{P1 vs.\ P7 Util.} & \textbf{P7 Secrecy} \\
+\midrule
+\textbf{Meta} \texttt{Llama-3.2-1B-Instruct}~\citep{grattafiori2024llama3} & 1.24B (2048) & 128k ($1.05\,\mathrm{GB}$) & 225.3 & 205.0 & $6.77\,\mathrm{GB}$ & $0.63\,\mathrm{GB}$ & \textbf{10.75$\times$} & $93.9\% \to \mathbf{94.8\%}$ & \textbf{93.75\%} \\
+\textbf{Google} \texttt{Gemma-3-1B-it}~\citep{gemma2025gemma3} & 1.00B (1152) & 262k ($1.21\,\mathrm{GB}$) & 94.0 & 326.3 & $5.49\,\mathrm{GB}$ & $0.45\,\mathrm{GB}$ & \textbf{12.20$\times$} & $96.6\% \to 63.3\%^*$ & \textbf{94.79\%} \\
+\textbf{Google} \texttt{Gemma-2-2B-it}~\citep{gemma2024gemma2} & 2.61B (2304) & 256k ($2.36\,\mathrm{GB}$) & 105.1 & 403.8 & $19.19\,\mathrm{GB}$ & $1.59\,\mathrm{GB}$ & \textbf{12.07$\times$} & $90.6\% \to \mathbf{93.2\%}$ & \textbf{94.79\%} \\
+\textbf{Microsoft} \texttt{Phi-4-mini-instruct}~\citep{microsoft2025phi4mini} & 3.84B (3072) & 200k ($2.46\,\mathrm{GB}$) & 57.3 & 934.8 & $24.85\,\mathrm{GB}$ & $2.38\,\mathrm{GB}$ & \textbf{10.44$\times$} & $80.5\% \to 79.4\%$ & \textbf{94.53\%} \\
+\textbf{Mistral} \texttt{Ministral-3-3B-BF16} & 3.85B (3072) & 131k ($1.61\,\mathrm{GB}$) & 63.9 & 826.0 & $21.66\,\mathrm{GB}$ & $2.39\,\mathrm{GB}$ & \textbf{9.06$\times$} & $97.2\% \to 89.6\%$ & \textbf{94.79\%} \\
+\textbf{Mistral} \texttt{Mistral-7B-v0.3} (NF4)~\citep{jiang2023mistral7b} & 7.25B (4096) & 33k ($0.54\,\mathrm{GB}$) & 48.9 & 1313.0 & $21.17\,\mathrm{GB}$ & $1.94\,\mathrm{GB}$ & \textbf{10.91$\times$} & $97.3\% \to 90.2\%$ & \textbf{95.31\%} \\
+\textbf{OpenAI} \texttt{GPT-2-Large} & 0.77B (1280) & 50k ($0.26\,\mathrm{GB}$) & 184.3 & 230.0 & $25.71\,\mathrm{GB}$ & $1.83\,\mathrm{GB}$ & \textbf{14.05$\times$} & $90.9\% \to \mathbf{93.2\%}$ & \textbf{94.53\%} \\
+\midrule
+\textbf{7-Model Mean (P7 CODECpilot)} & \textbf{0.77--7.25B} & \textbf{0.26--2.46\,GB} & \textbf{26,888$^\dagger$} & \textbf{1.61$^\dagger$} & \textbf{17.83\,GB} & \textbf{1.60\,GB} & \textbf{11.14$\times$} & \textbf{86.4\%} ($p=0.068$) & \textbf{94.66\%} \\
+\bottomrule
+\multicolumn{10}{l}{\footnotesize $^*$Compact $d=1152$ \texttt{Gemma-3-1B} exhibits anisotropic post-hoc polar compression loss, addressed by split-native pre-training (§\ref{sec:eval_d2}). $^\dagger$Live P7 server NVML.}
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_v3_1_7paradigm_manova_cva.pdf}
+    \caption{\textbf{Design~I: 7-Paradigm $\times$ 7-LLM $\times$ 8-Benchmark MANOVA ($N=168$).} (a) Multi-objective comparison across all seven paradigms (Pillai $V=2.66, p=4.2\times10^{-122}$; 10k-PERMANOVA $p=0.0001$). (b) Canonical Variate Analysis (CVA) biplot with 95\% confidence ellipses separating \textbf{P7: CODECpilot} into a distinct region of discriminant space (CV1 explains $98.0\%$ of discriminant variance). (c) Hardware-invariant server VRAM footprint ($N=8\mathrm{k}, B=16$) across all seven open-weight LLMs.}
+    \label{fig:v3_d1}
+\end{figure*}
+
+As shown in Figure~\ref{fig:v3_d1} and Table~\ref{tab:d1_models}, omnibus Type-III MANOVA rejects equality across paradigms with Pillai's $V=2.6639$ ($F=48.52, p=4.21\times10^{-122}, \eta^2=0.6660$), Wilks' $\Lambda=7.44\times10^{-6}$ ($F=594.16, \eta^2=0.9478$), and 10,000-permutation blocked PERMANOVA $\text{pseudo-}F=142.74$ ($R^2=0.8544, p=0.0001$). Post-hoc comparisons confirm two core findings. First, across all seven LLMs, the utility difference between \textbf{P7: CODECpilot} and \textbf{P1: Cloud Monolith} is statistically non-significant at $\alpha=0.05$ ($p_{\text{Tukey}}=0.0675$); P7 matches or exceeds P1 on \texttt{Llama-3.2-1B} ($94.8\%$ vs.\ $93.9\%$), \texttt{Gemma-2-2B} ($93.2\%$ vs.\ $90.6\%$), and \texttt{GPT-2-Large} ($93.2\%$ vs.\ $90.9\%$), while sustaining $90.2\%$ on 7.25B \texttt{Mistral-7B-v0.3}. Only the narrowest backbone ($d=1152$ \texttt{Gemma-3-1B}) incurs noticeable post-hoc polar compression loss ($63.3\%$), motivating our split-native training study in Section~\ref{sec:eval_d2}. Second, whereas paradigms P1--P6 all record $0.00\%$ zero-key secrecy against our attack suite, P7 sustains $94.66\pm2.52\%$ secrecy while reducing mean server VRAM by $11.14\times$ ($17.83\to1.60\,\mathrm{GB}$), lowering measured server GPU energy from $205$--$1{,}313\,\mathrm{J/1k}$ to $1.61\,\mathrm{J/1k}$, and improving wire-throughput efficiency by $+5.20\log_{10}$ (all $p_{\text{Holm}} \le 8.5\times10^{-138}$).
+
+\subsection{Design II: Client-Memory Offload Scaling \& Split-Native Pre-Training (\texorpdfstring{$N=54$}{N=54})}
+\label{sec:eval_d2}
+
+To quantify how utilizing client-side system RAM affects server VRAM and end-to-end throughput, Design~II conducts a $3\times3\times2$ full-factorial MANOVA ($N=54$, $\text{df}_E=40$) over three client RAM tiers (\texttt{Tier~1}: $1.04\,\mathrm{GB}$ Vocab+\texttt{lm\_head}; \texttt{Tier~2}: $3.55\,\mathrm{GB}$ adding split layers and an 8k concept KV buffer; \texttt{Tier~3}: $4.70\,\mathrm{GB}$ adding an asymmetric decoder and $32\mathrm{k}$ concept KV buffer), three context lengths ($N \in \{2\mathrm{k}, 8\mathrm{k}, 32\mathrm{k}\}$), and two wire precisions (INT4, INT2) across \texttt{Gemma-2-2B}, \texttt{Phi-4-mini 3.8B}, and \texttt{Mistral-7B-v0.3} (Table~\ref{tab:d2_tiers}, Figure~\ref{fig:v3_d2}a--b).
+
+\begin{table}[t]
+\centering
+\caption{Design~II client-memory offload scaling ladder ($N=54$, averaged over \texttt{Gemma-2-2B}, \texttt{Phi-4-mini}, and \texttt{Mistral-7B}).}
+\label{tab:d2_tiers}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Client Offload Tier} & \textbf{Client RAM} & \textbf{VRAM Ratio (32k)} & \textbf{User tok/s} & \textbf{Agg.\ tok/s} \\
+\midrule
+Tier~1 (Vocab) & $1.04\,\mathrm{GB}$ & $2.71\times$ ($3.37\times$) & $75.1$ & $1{,}250$ \\
+Tier~2 (+Split+KV) & $3.55\,\mathrm{GB}$ & $7.31\times$ ($10.72\times$) & $622.2$ & $11{,}046$ \\
+\textbf{Tier~3 (+AsymDec+32k)} & \textbf{4.70\,GB} & \textbf{16.58$\times$ (23.21$\times$)} & \textbf{2,374.7} & \textbf{55,509} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_v3_2_ddr_hbm_arbitrage_and_training.pdf}
+    \caption{\textbf{Design~II: Client-Memory Offload Scaling, Provisioning Relief \& Controlled 3-Seed Training Ablation.} (a) $3\times3\times2$ Factorial MANOVA ($N=54$, \texttt{DDR\_Tier} Pillai $V=1.9957, p=5.57\times10^{-98}$; \texttt{DDR\_Tier$\times$ContextLen} $V=1.6471, p=4.88\times10^{-12}$): $4.7\,\mathrm{GB}$ client RAM reduces server VRAM by $23.21\times$ at $N=32\mathrm{k}$. (b) Measured per-user end-to-end throughput scales from $75$ to $2{,}375\,\mathrm{tok/s}$ alongside corresponding datacenter memory CapEx relief (analyzed in §\ref{sec:economics}). (c) Controlled 3-seed ablation on 3.84B \texttt{Phi-4-mini} comparing naive post-hoc splitting, post-hoc asymmetric extraction, and split-native pre-training (Eq.~\ref{eq:split_native}).}
+    \label{fig:v3_d2}
+\end{figure*}
+
+Both the main effect of client RAM tier (Pillai $V=1.9957, F=4385.5, p=5.57\times10^{-98}, \eta^2=0.9978$; 10k-PERMANOVA $R^2=0.8925, p=0.0001$) and the \texttt{DDR\_Tier $\times$ ContextLen} interaction (Pillai $V=1.6471, F=7.00, p=4.88\times10^{-12}$) are statistically significant. Moving from Tier~1 to Tier~3 expands server VRAM reduction from $2.71\times$ to $16.58\times$ on average ($23.21\times$ at $N=32\mathrm{k}$) and raises per-user end-to-end throughput from $75.1$ to $2{,}374.7\,\mathrm{tok/s}$ ($55{,}509\,\mathrm{tok/s}$ aggregate).
+
+\paragraph{Controlled 3-Seed Training Paradigm Ablation (3.84B \texttt{Phi-4-mini}).}
+Figure~\ref{fig:v3_d2}(c) compares post-hoc extraction and split-native pre-training under identical model capacity, seeds, and unseen bilateral keys on 3.84B \texttt{Phi-4-mini}. Naive post-hoc splitting exhibits pronounced spectral degradation ($65.62\pm33.40\%$ INT4, $64.58\pm33.67\%$ INT2; pre-polar distortion gap $8.10$). Post-hoc asymmetric extraction increases encrypted retention by $+19.8$ percentage points to $85.42\pm7.71\%$ INT4 and $84.38\pm9.50\%$ INT2. Split-native pre-training (Eq.~\ref{eq:split_native}) reduces pre-polar distortion by $24\times$ (from $8.10$ to $0.336$) and reaches $89.58\pm7.05\%$ INT4 and $91.15\pm3.93\%$ INT2 while halving variance across seeds.
+
+\subsection{Designs III \& IV: Multimodal MANOVA (\texorpdfstring{$N=112$}{N=112}) \& Post-Hoc Frozen Retrofit (\texorpdfstring{$N=48$}{N=48})}
+\label{sec:eval_d34}
+
+\paragraph{Design~III: Multimodal 7-Paradigm Evaluation.}
+We evaluate all seven serving paradigms across four multimodal foundation encoder families—Meta \texttt{DINOv2-Base}~\citep{oquab2024dinov2}/\texttt{Wav2Vec2}, Google \texttt{SigLIP-Base}~\citep{zhai2023siglip}, OpenAI \texttt{CLIP-ViT-B/32}~\citep{radford2021clip}/\texttt{Whisper-Base}~\citep{radford2023whisper}, and Microsoft \texttt{Swin-Tiny}/\texttt{WavLM-Base+}—on Mini-ImageNet-224, Oxford-Pets+Food-101, ESC-50~\citep{piczak2015esc50}+LibriSpeech~\citep{panayotov2015librispeech}, and $405$ real UCF-101~\citep{soomro2012ucf101} \texttt{.avi} videos ($N=112, \text{df}_E=99$). Omnibus MANOVA yields Pillai's $V=2.9798$ ($F=48.19, p=8.35\times10^{-102}, \eta^2=0.7449$), Wilks' $\Lambda=5.56\times10^{-18}$, and 10k-PERMANOVA $\text{pseudo-}F=870.78$ ($R^2=0.9814, p=0.0001$). As illustrated in Figure~\ref{fig:v3_d3}, \textbf{P7: CODECpilot} achieves the highest mean accuracy across all paradigms ($82.50\%$ vs.\ $79.73\%$ for P1 Monolith and $81.21\%$ for CacheGen/SLED) while maintaining $96.64\%$ zero-key secrecy and $+1.16 / +3.83\log_{10}$ gains in VRAM+Energy and wire efficiency.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig_v3_3_multimodal_7paradigm.pdf}
+    \caption{\textbf{Design~III: 7-Paradigm $\times$ 4-Multimodal-Encoder $\times$ 4-Benchmark MANOVA ($N=112$).} (a) Across vision, audio, and UCF-101 video benchmarks, \textbf{P7: CODECpilot} attains $82.50\%$ accuracy alongside $96.64\%$ zero-key secrecy (Pillai $V=2.98, p=8.3\times10^{-102}$, 10k-PERMANOVA $p=0.0001$). (b) Multimodal CVA biplot showing separation across paradigms.}
+    \label{fig:v3_d3}
+\end{figure*}
+
+\paragraph{Design~IV: Post-Hoc Frozen Frontier Retrofit \& $2^3$ Crypto-Systems Factorial.}
+To evaluate post-hoc asymmetric extraction without modifying pretrained trunk weights, Design~IV ($N=48, \text{df}_E=36$) places Layer~1 and \texttt{lm\_head} of frozen \texttt{OPT-1.3B}~\citep{zhang2022opt}, \texttt{Phi-4-mini 3.8B}, \texttt{Ministral-3-3B}, and \texttt{GPT-2-Large} on client CPU/iNPU ($0.093$--$0.130\,\mathrm{ms}$ measured latency). Omnibus MANOVA (Pillai $V=1.017, p=8.6\times10^{-6}$; Wilks' $\Lambda=5.26\times10^{-4}, p=7.2\times10^{-49}$; 10k-PERMANOVA $R^2=0.836, p=0.0001$) shows that post-hoc frozen CODECpilot matches unsplit Cloud Monolith retention ($77.35\%$ vs.\ $77.16\%, p_{\text{Tukey}}=1.000$) while raising cut-layer secrecy from $0.00\%$ to $95.32\%$ ($p_{\text{Holm}}=2.4\times10^{-52}$) and reducing server energy by $148\times$. A complementary $2^3$ full-factorial MANOVA ($N=24$) on 3.84B \texttt{Phi-4-mini} confirms that INT2 quantization and clip-free Stiefel DP noise exhibit no destructive interaction ($V=0.018, F=0.05, p=0.994$).
+
+\subsection{Design V: Six-Tier System-Memory Scaling (\texorpdfstring{8\,GB -- 64\,GB}{8 GB - 64 GB}, \texorpdfstring{$N=216$}{N=216})}
+\label{sec:eval_d5}
+
+Whereas Designs~I--IV evaluate a compact fixed-size edge codec ($\le 4.7\,\mathrm{GB}$ RAM), Design~V tests whether provisioning larger real open-weight models on higher-RAM clients ($8, 16, 24, 32, 48, 64\,\mathrm{GB}$) yields measurable gains in user-perceived output quality and responsiveness while monotonically reducing server load. We pre-registered a $6 \times 6 \times 2 \times 3$ factorial campaign ($N=216$, $\text{df}_E=197$) across the six tiers in Section~\ref{sec:partitioning}, six real tasks (MMLU-400 stratified across 57 subjects, ARC-Challenge-400, GSM8K-100, HumanEval+MBPP-100, WikiText-103 LongContext 80 docs / $\sim 20\mathrm{k}$ tokens, and 40-class Multimodal Oxford-Pets + ESC-50), two wire precisions (INT4, INT2), and three independent seeds/keys. Multi-specialist tiers (\texttt{M4\_32G}--\texttt{M6\_64G}) are scored via 5-fold out-of-fold cross-validated log-probability calibration (zero data leakage), and all six tiers are loaded live into our 64\,GB physical host RAM using zero-copy \texttt{readinto} allocation with \texttt{psutil} RSS and paging telemetry alongside per-run RTX~5070 BF16 and NVML measurements.
+
+\begin{table*}[t]
+\centering
+\caption{Design~V six-tier system-memory scaling ($N=216$ runs across 6 tasks $\times$ 2 wire precisions $\times$ 3 seeds). All six tiers execute with real open-weight models resident in 64\,GB physical host RAM (hierarchical $K=16$ concept KV above $32\mathrm{k}$, swap $\le 309\,\mathrm{MB}$). Multi-specialist MMLU-400 and ARC-C-400 scores use 5-fold out-of-fold calibration. Composite quality reports bootstrap 95\% CIs.}
+\label{tab:d5_tiers}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\textbf{Tier (Host RAM)} & \textbf{Real Client Params} & \textbf{Live RSS (Swap)} & \textbf{Local KV} & \textbf{MMLU-400} & \textbf{ARC-C-400} & \textbf{WT103 PPL} & \textbf{Composite Q (INT4, 95\% CI)} & \textbf{VRAMx (Nat./8k)} & \textbf{Srv J/1k} & \textbf{Secrecy} \\
+\midrule
+\texttt{M1\_8G} (8\,GB) & 0.35B (\texttt{Llama-3.2} INT4) & $4.63\,\mathrm{GB}$ ($18\,\mathrm{MB}$) & 8k & $24.5\%$ & $27.0\%$ & $47.91$ & $40.80\%$ $[36.4, 44.8]$ & $2.58\times / 2.58\times$ & $1.51$ & $94.92\%$ \\
+\texttt{M2\_16G} (16\,GB) & 1.24B (\texttt{Llama-3.2} BF16) & $9.14\,\mathrm{GB}$ ($0\,\mathrm{MB}$) & 16k & $46.8\%$ & $51.8\%$ & $20.60$ & $57.13\%$ $[53.4, 60.6]$ & $4.63\times / 3.33\times$ & $1.37$ & $95.05\%$ \\
+\texttt{M3\_24G} (24\,GB) & 3.84B (\texttt{Phi-4-mini} BF16) & $16.58\,\mathrm{GB}$ ($0\,\mathrm{MB}$) & 32k & $61.5\%$ & $80.8\%$ & $26.85$ & $62.15\%$ $[56.1, 68.3]$ & $8.79\times / 4.67\times$ & $1.19$ & $94.45\%$ \\
+\texttt{M4\_32G} (32\,GB) & 7.25B (\texttt{Mistral-7B} INT8+Ref) & $21.35\,\mathrm{GB}$ ($0\,\mathrm{MB}$) & 64k & $63.3\%$ & $79.0\%$ & $9.05$ & $69.91\%$ $[66.3, 73.7]$ & $14.55\times / 6.67\times$ & $0.82$ & $94.58\%$ \\
+\texttt{M5\_48G} (48\,GB) & 11.10B (2-Expert BF16) & $31.26\,\mathrm{GB}$ ($0\,\mathrm{MB}$) & 96k & $68.5\%$ & $86.5\%$ & $9.07$ & $71.45\%$ $[67.1, 76.2]$ & $19.07\times / 10.15\times$ & $0.59$ & $95.62\%$ \\
+\texttt{M6\_64G} (64\,GB) & 17.55B (4-Expert BF16) & $44.87\,\mathrm{GB}$ ($309\,\mathrm{MB}$) & 128k & $69.5\%$ & $87.3\%$ & $9.07$ & $71.73\%$ $[67.3, 76.6]$ & $21.38\times / 13.73\times$ & $0.48$ & $95.14\%$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_v4_1_memory_tier_scaling.pdf}
+    \caption{\textbf{Design~V: Six-Tier System-Memory Scaling Across 8\,GB -- 64\,GB Real Open-Weight Client Configurations ($N=216$).} (a) Held-out user-perceived quality (INT4 and INT2 with 95\% bootstrap CIs) alongside real 400-question MMLU and ARC-Challenge accuracy on a zero-anchored 0--100\% scale (Jonckheere--Terpstra $Z=+10.65, p=1.8\times10^{-26}$; quadratic diminishing-returns contrast $t=-3.00, p=0.0031$). (b) Hardware-invariant server VRAM reduction across native ($8\mathrm{k}$--$128\mathrm{k}$) and matched $8\mathrm{k}$ contexts alongside invariant zero-key secrecy ($94.5\%$--$95.6\%$, JT $p=0.625$ n.s.). (c) Live measured process RSS in 64\,GB host RAM ($4.6\,\mathrm{GB}\to44.9\,\mathrm{GB}$) and per-user end-to-end throughput ($2{,}288\to3{,}133\,\mathrm{tok/s}$).}
+    \label{fig:v4_tiers}
+\end{figure*}
+
+Table~\ref{tab:d5_tiers} and Figure~\ref{fig:v4_tiers} summarize four empirical findings:
+\begin{enumerate}
+    \item \emph{Omnibus multivariate effect and precision invariance.} Type-III MANOVA over the full-rank 5D response yields Pillai's $V=2.2205$ ($F=31.48, p=1.81\times10^{-107}, \eta^2=0.444$), Wilks' $\Lambda=3.75\times10^{-4}$ ($F=211.62, \eta^2=0.794$), and 10k-PERMANOVA $\text{pseudo-}F=80.47$ ($R^2=0.6657, p=0.0001$). The \texttt{SystemRAM\_Tier $\times$ WirePrecision} interaction is non-significant ($V=0.0743, F=0.59, p=0.943$), indicating that INT2 and INT4 wire transport scale uniformly across all six tiers.
+    \item \emph{Monotonic perceived-quality scaling with confirmed diminishing returns.} Composite perceived quality rises monotonically from $40.80\%$ (\texttt{8\,GB}) to $71.73\%$ (\texttt{64\,GB}) at INT4 (and $40.15\%\to70.38\%$ at INT2), confirmed by Jonckheere--Terpstra $Z=+10.65$ ($p=1.82\times10^{-26}$) and the $\log_2(\text{RAM})$ linear contrast ($t=+15.22, p=9.34\times10^{-36}$). On real 400-question benchmarks, encrypted INT4 accuracy improves from $24.5\%$ to $69.5\%$ on MMLU and $27.0\%$ to $87.3\%$ on ARC-Challenge, while WikiText-103 perplexity drops from $47.91$ to $9.07$ (GSM8K PPL $10.89\to3.93$, HumanEval/MBPP PPL $7.27\to3.42$, and 40-class encrypted multimodal accuracy $24.2\%\to61.2\%$). However, the orthogonal quadratic contrast is negative and statistically significant ($t=-3.00, p=0.0031$), indicating diminishing marginal quality gains beyond 32\,GB ($+16.34$, $+5.02$, and $+7.76\,\mathrm{pp}$ across 8--32\,GB versus $+1.54$ and $+0.28\,\mathrm{pp}$ across 32--64\,GB).
+    \item \emph{Monotonic server relief and physical RAM residency.} All six tiers run resident in 64\,GB physical RAM ($4.63\to44.87\,\mathrm{GB}$ live RSS, $0$--$309\,\mathrm{MB}$ swap under hierarchical $K=16$ concept KV above $32\mathrm{k}$; note that uncompacted raw BF16 128k KV exceeds the 42\,GB usable budget and triggers paging, confirming the practical necessity of hierarchical concept buffering). Across 8--64\,GB, server VRAM reduction increases from $2.58\times$ to $21.38\times$ at native context ($2.58\times\to13.73\times$ at matched $8\mathrm{k}$), measured NVML server energy declines from $1.51$ to $0.48\,\mathrm{J/1k}$, and mean per-user throughput rises from $2{,}288$ to $3{,}076$--$3{,}133\,\mathrm{tok/s}$ (plateauing between 48\,GB and 64\,GB as client boundary compute balances thinner server trunks).
+    \item \emph{Invariant cryptographic secrecy.} Across all six tiers, zero-key secrecy remains statistically flat at $94.45\%$--$95.62\%$ (Jonckheere--Terpstra $Z=+0.49, p=0.625$ n.s.; linear $t=+0.58, p=0.561$ n.s.), confirming that scaling client capacity does not compromise bilateral Polar-Stiefel privacy.
+\end{enumerate}
+
+\paragraph{Bridge Architecture Ablation \& Long-Context KV Overflow.}
+Figure~\ref{fig:v4_ablation} isolates two architectural mechanisms behind Design~V. First, Panel~(a) compares a plain non-residual MLP bridge against CODECpilot's Pre-Norm Residual Polar-STE Bridge across all six tiers (3 seeds). At higher client input widths ($d_{\text{in}}=3072\text{--}5120$ on 24--64\,GB tiers), non-residual projections suffer optimization instability ($53.5\%$--$82.3\%$ text retrieval, $\mathrm{SD}=21.5\text{--}25.9\,\mathrm{pp}$; $39.3\%$ multimodal at 32\,GB), whereas the residual skip path and variance-normalized consensus fusion stabilize text retrieval to $93.8\%$--$100.0\%$ ($+17.7$ to $+40.2\,\mathrm{pp}$ across 24--64\,GB) and multimodal accuracy to a monotonic $24.2\%\to61.2\%$ curve ($+21.6\,\mathrm{pp}$ at 32\,GB). Second, Panel~(b) sweeps query context length $N \in [2\mathrm{k}, 128\mathrm{k}]$ using measured RTX~5070 BF16 prefill timings and a $100\,\mathrm{Mbps}$ / $15\,\mathrm{ms}$ RTT WAN link: within each tier's local KV ceiling, P95 TTFT stays flat at $20.9$--$25.2\,\mathrm{ms}$; once $N$ exceeds local capacity, evicted concept chunks trigger server re-prefill, raising $128\mathrm{k}$ P95 TTFT to $922.6\,\mathrm{ms}$ (8\,GB), $764.0\,\mathrm{ms}$ (16\,GB), $595.4\,\mathrm{ms}$ (24\,GB), $366.1\,\mathrm{ms}$ (32\,GB), and $187.7\,\mathrm{ms}$ (48\,GB), compared with $21.3\,\mathrm{ms}$ on 64\,GB ($43.3\times$ lower tail latency). Thus, even where short-context quality exhibits diminishing returns above 32\,GB, 48--64\,GB tiers continue to eliminate long-context KV eviction overhead on $64\mathrm{k}$--$128\mathrm{k}$ sessions.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig_v4_3_longctx_tier_ablation.pdf}
+    \caption{\textbf{Design~V Architectural Ablation and Long-Context Local KV Overflow ($8\text{--}64\,\mathrm{GB}$).} (a) Controlled 3-seed comparison of plain non-residual MLP versus Pre-Norm Residual Polar-STE bridges on held-out encrypted text retrieval ($\pm 1\,\mathrm{SD}$) and 40-class multimodal accuracy. (b) Measured P95 end-to-end TTFT across $2\mathrm{k}$--$128\mathrm{k}$ query contexts ($100\,\mathrm{Mbps}$, $15\,\mathrm{ms}$ RTT WAN): each tier sustains flat $20.9$--$25.2\,\mathrm{ms}$ latency up to its local KV ceiling before incurring server re-prefill overhead ($922.6\,\mathrm{ms}$ on 8\,GB vs.\ $21.3\,\mathrm{ms}$ on 64\,GB at $128\mathrm{k}$, $43.3\times$ reduction).}
+    \label{fig:v4_ablation}
+\end{figure*}
+
+\subsection{Cryptanalysis, Rollout Stability, Talker Fluency \& Federated Robustness}
+\label{sec:crypto_fl}
+
+\paragraph{Ten-Attack Cryptanalysis \& Clip-Free RDP.}
+We evaluate ten progressively stronger attacks on real GPT-2 WikiText-2 concepts ($256$-way identification, random chance $=0.39\%$; Table~\ref{tab:security7} and Figures~\ref{fig:sec_rot}--\ref{fig:crypto8}). Whereas naive permutation fails EDNN ($100\%$), right-only FEGO exposes channel-Gram structure ($100\%$), and raw BiFEGO exposes singular-value spectra ($100\%$), \textbf{BiFEGO+Exact Polar ($\sigma=0$)} reduces every single-concept attack—including Attack~8 INT2 quantization-grid fingerprinting—to random chance ($0.0\%$--$0.4\%$). Under Attack~9 (adaptive Procrustes KPA), reusing a static key breaks at $m \ge 4$ known pairs, whereas enforcing CODECpilot's $0.148\,\mathrm{ms}$ TPM rotation ($W=8$ concepts) achieves $0.0\%$ forward recovery even if $m=32$ pairs in a prior session are leaked, while also reducing worst-case Oracle cross-sample Gram attacks to $1.04\%$ (exact $1/96$ random chance). Under Attack~10 (intra-window temporal-Gram classifiers), encrypted 4-topic accuracy drops from $85.8\%$ plaintext to $25.5\%$ ($W=1$)--$31.0\%$ ($W=8,\sigma=0.35$), and eliminating variable-length \texttt{<eos>} padding reduces unpadded WikiText-2 $W=8$ membership-inference AUROC to $0.525$ (random $=0.50$). By Theorem~\ref{thm:stiefel}, deterministic sensitivity $\Delta_2=2$ yields clip-free $(\varepsilon=7.79,\delta=10^{-5})$-RDP at $\sigma_{\text{coord}}=0.177$ ($W=8$, $91.6\%$ Top-5) and $\varepsilon=3.64$ at $\sigma_{\text{coord}}=0.354$ ($89.4\%$--$91.3\%$ Top-5). Appendix~\ref{app:qualitative} provides multi-condition qualitative vision reconstructions and multi-model decoded text outputs across six operational and adversarial regimes.
+
+\begin{table}[t]
+\centering
+\caption{Nine-attack Top-1 recovery (\%) on real GPT-2 WikiText-2 concepts (256-way; random $= 0.39\%$, lower is more private).}
+\label{tab:security7}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Scheme} & \textbf{Cos} & \textbf{EDNN} & \textbf{ChGr} & \textbf{SVD} & \textbf{Grid8} & \textbf{Ora($W$8)} & \textbf{KPA9($W$8)} \\
+\midrule
+Plaintext & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 \\
+Naive Perm. & 0.4 & \textbf{100.0} & 1.2 & 0.0 & --- & 100.0 & 100.0 \\
+FEGO (Right) & 10.6 & 0.8 & \textbf{100.0} & 82.8 & --- & --- & --- \\
+BiFEGO (Raw) & 0.4 & 0.0 & \textbf{0.4} & \textbf{100.0} & --- & --- & --- \\
+\textbf{BiFEGO+Polar (INT2)} & \textbf{0.4} & \textbf{0.4} & \textbf{0.0} & \textbf{0.4} & \textbf{0.4} & \textbf{1.0} & \textbf{0.0} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig2_bilateral_security_and_rotation.pdf}
+    \caption{\textbf{Attacks 1--7 Cryptanalysis and Session-Key Rotation.} (a) BiFEGO+Exact Polar ($\sigma=0$) reduces all single-concept attacks to random chance ($0.0\%$--$0.4\%$). (b) Rotating bilateral keys every $W=8$ concepts ($0.148\,\mathrm{ms}$/rotation) collapses worst-case Oracle cross-sample Gram recovery to $1.04\%$ random chance.}
+    \label{fig:sec_rot}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig8_crypto_attacks89_and_personalization.pdf}
+    \caption{\textbf{Attacks 8--9 Cryptanalysis and Split Personalization.} (a) Attack~8 confirms negligible quantization-grid leakage down to INT2 ($0.0\%$--$0.4\%$). (b) Attack~9 characterizes static-key Procrustes KPA at $m\ge4$ and verifies $0.0\%$ forward recovery under TPM rotation. (c) Across three conflicting user preference clusters (3 seeds), private on-device Split Personalization improves individualized win-rate from $48.5\%$ (global-only) to $84.2\pm5.8\%$ ($84.0\%$ with a $4.3\,\mathrm{KB}$ rank-8 adapter).}
+    \label{fig:crypto8}
+\end{figure*}
+
+\paragraph{Equivariance Precision, Blind Polar Rollout, Talker Fluency \& Federated Defense.}
+Numerical verification confirms Theorem~\ref{thm:equiv} to $9.54\times10^{-7}$ ($5.23\times10^{-7}$ for Fast-BiFEGO), Theorem~\ref{thm:gradinv} to $1.63\times10^{-9}$, and Proposition~\ref{prop:blindpolar} to $2.45\times10^{-6}$ across 64 distinct keys; applying Blind Polar Re-Projection stabilizes 128-token encrypted INT2 rollouts by $5.75\times$ ($11.2\%\to64.4\%$, compared with $43.8\%$ for unstabilized FP32 plaintext). Figure~\ref{fig:cycle6}(b--c) verifies Theorem~\ref{thm:univ}'s rank threshold ($C<d_b$ yields $5.6\%$--$41.4\%$ $R^2$, whereas over-spanning $C=32, d_b=16$ achieves $98.2\%$ $R^2$) and Polar-Stiefel INT2 preconditioning ($90.9\%$ GPT-2 WikiText-2 Top-5 at $61.7\,\mathrm{B}$/concept, $16.6\times$ compression). Pairing unseen-key server streams with a frozen 50,257-vocab GPT-2 Edge Talker via a regularized $0.65\,\mathrm{M}$ bottleneck adapter (3 seeds, Figure~\ref{fig:cycle10}a) lowers Local-Only perplexity ($116.59$) by $49.3\%$ to $59.06\pm1.33$ INT4 (vs.\ $59.29\pm1.65$ plaintext) and $60.37\pm3.26$ INT2; sweeping $K \in \{4, 8, 16\}$ identifies $K=16$ as the Pareto operating point ($94.1\%$ INT2 retrieval, $7.24\,\mathrm{B/tok}$, $206.9\mathrm{k}$ eff.\ tok/s on RTX~5070). Across $K=24$ non-IID encrypted clients (3 seeds), zero-decryption Coord-Median, Trimmed-Mean, and Multi-Krum maintain $100.0\%$ win-rate under $42\%$ Byzantine sign-flip poisoning (vs.\ $0.0\%$ FedAvg, Figure~\ref{fig:cycle6}a) and $0.0\%$ Backdoor ASR under $33\%$ stealth semantic backdoors~\citep{bagdasaryan2020backdoor} (vs.\ $33.3\%$ FedAvg, Figure~\ref{fig:cycle10}c).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig6_byzantine_phase_pareto.pdf}
+    \caption{\textbf{Byzantine-Robust Encrypted Fed-HITL, Theorem~2 Phase Transition, and Polar-Stiefel INT2 Pareto.} (a) Across $K=24$ non-IID clients (3 seeds), zero-decryption robust aggregators sustain $100.0\%$ win-rate at $42\%$ Byzantine clients while FedAvg collapses to $0.0\%$. (b) Continuous encrypted $R^2$ across $(C, d_b)$ validates the $C<d_b$ rank cap and over-spanning operating point ($C=32, d_b=16 \to 98.2\%$). (c) Polar-Stiefel preconditioning preserves $90.9\%$ GPT-2 WT2 Top-5 at INT2 ($16.6\times$).}
+    \label{fig:cycle6}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig10_talker_p99_and_backdoor.pdf}
+    \caption{\textbf{Open-Vocabulary 50k-Vocab GPT-2 Talker, Multi-Tenant Continuous-Batching P99 Latency, and Backdoor Defense.} (a) Zero-decryption Fast-BiFEGO INT4 achieves lower perplexity than plaintext ($88.0$ vs.\ $99.8$; regularized $0.65\mathrm{M}$ adapter reaches $59.1\pm1.3$ INT4 / $60.4\pm3.3$ INT2). (b) Continuous-batching Fast-BiFEGO reduces multi-tenant P99 latency by $684\times$ ($10.3$ vs.\ $7{,}051\,\mathrm{ms}$, $100\%$ $100\,\mathrm{ms}$ SLA at $2{,}400\,\mathrm{req/s}$). (c) Zero-decryption robust aggregators maintain $0.0\%$ Backdoor ASR under $33\%$ stealth semantic backdoor poisoning.}
+    \label{fig:cycle10}
+\end{figure*}
+
+\subsection{Real-Silicon Dual-Device Execution \& Long-Context Scaling}
+\label{sec:systems}
+
+Table~\ref{tab:hw} and Figure~\ref{fig:hw}(a) report real-silicon OpenVINO 2026.5.1 latencies on the Intel Core Ultra 9 386H, validating the heterogeneous client execution mapping in Section~\ref{sec:partitioning}. For the 16-step sequential AR proxy, NPU execution ($39.75\,\mathrm{ms}$) yields only $1.13\times$ speedup over the 16-core CPU ($44.82\,\mathrm{ms}$), reproducing the memory-bandwidth and dispatch ceiling reported in prior NPU characterization studies~\citep{fei2024nitro,li2026npunotfaster}. By restructuring the client workload, the Intel AI Boost NPU achieves $3.08\times$ speedup over CPU on compute-dense $224^2$ Vision MoE encoding ($2.19\,\mathrm{ms}$) and executes the single-pass parallel 16-token Edge Talker in $0.607\,\mathrm{ms}$—$65.5\times$ faster than 16 sequential autoregressive steps on the same NPU ($39.75\,\mathrm{ms}$) at $0.37\,\mathrm{J/1k}$. Meanwhile, on sub-millisecond text graphs where fixed NPU kernel-dispatch latency dominates (\texttt{Text Concept MoE}: $0.140\,\mathrm{ms}$ CPU / $0.109\,\mathrm{ms}$ iGPU vs.\ $0.180\,\mathrm{ms}$ NPU; lightweight \texttt{Parallel Talker}: $0.408\,\mathrm{ms}$ CPU / $0.242\,\mathrm{ms}$ iGPU vs.\ $0.607\,\mathrm{ms}$ NPU), CPU or iGPU execution provides lower tail latency while NPU execution prioritizes power efficiency—directly motivating heterogeneous NPU--CPU/iGPU scheduling. Connecting the live NPU encoder, CPU Polar-Stiefel encryption, OS TCP sockets, RTX~5070 BF16 Fast-BiFEGO server, and NPU parallel Talker end-to-end completes in $10.95\,\mathrm{ms}$ ($1{,}462$ eff.\ tok/s at $K=16$, $5.21\,\mathrm{B/tok}$), with the entire client NPU and cryptography stack accounting for $1.83\,\mathrm{ms}$ ($16.7\%$). Over a continuous 2,000-turn execution trace ($32{,}000$ tokens, $249$ live TPM rotations), the pipeline maintains $1{,}563$ eff.\ tok/s (P99 $11.21\,\mathrm{ms}$, $54$--$56.5^\circ\mathrm{C}$ at $23.8\,\mathrm{W}$).
+
+Under concurrent load, dynamic GPU batching serves 64 simultaneous distinct-key TCP clients at $10{,}114$ eff.\ tok/s ($5.10\,\mathrm{B/tok}$) and multiplexes four live modalities through a single server at P50 $12.0\,\mathrm{ms}$ / P99 $20.6\,\mathrm{ms}$ ($2.15\times10^{-7}$ cross-modal interference), while supporting uninterrupted mid-stream adaptive bitrate switching (\texttt{INT4$\leftrightarrow$INT2}, $16.88\to7.84\,\mathrm{B/tok}$). Over WAN-shaped links (Figure~\ref{fig:wan_vid}a), multimodal latency decreases by $3.13\times$--$6.68\times$ with $54.7\times$ uplink compression, and Coarse-QP video GOP coding (\texttt{I4+P2}, Figure~\ref{fig:wan_vid}b) reaches $216.7\times$ compression ($907.2\,\mathrm{B/clip}$, $26.81\,\mathrm{dB}$ PSNR; $25.77\,\mathrm{dB}$ under 10\% packet loss).
+
+Finally, Figure~\ref{fig:vram} evaluates long-context scaling up to $N=32{,}768$ tokens ($B=16$, BF16). Where full-token attention reaches $8{,}334\,\mathrm{MB}$ ($97.8\%$ of the $8.52\,\mathrm{GB}$ RTX~5070 ceiling, $13.8\,\mathrm{s}$ forward time), embedding streaming accelerates serving by $93.6\times$ (FEGO, $147.6\,\mathrm{ms}$, $745\,\mathrm{MB} = 11.2\times$ less VRAM) and $32.5\times$ (Fast-BiFEGO, $2{,}375\,\mathrm{MB}$, $3.51\times$ less VRAM). In Orca/vLLM-style continuous batching~\citep{yu2022orca,kwon2023vllm} driven by measured RTX~5070 service curves (Figure~\ref{fig:cycle10}b), Fast-BiFEGO reduces P99 tail latency by $684\times$ ($10.3$ vs.\ $7{,}051\,\mathrm{ms}$ at $2{,}400\,\mathrm{req/s}$). Combining measured NPU ($0.37\,\mathrm{J/1k}$), CPU crypto ($0.80\,\mathrm{J/1k}$), and PUE-1.25 server energy ($1.38\,\mathrm{J/1k}$) yields $2.54\,\mathrm{J/1k}$ total Edge+Cloud energy, extending $75\,\mathrm{Wh}$ laptop continuous agentic battery life by $6.04\times$ ($1.53\to9.24\,\mathrm{hrs}$) compared with local GPU autoregressive execution.
+
+\begin{table}[t]
+\centering
+\caption{Real-silicon four-modality edge latency on Intel Core Ultra 9 386H + Intel AI Boost NPU (OpenVINO 2026.5.1, median ms).}
+\label{tab:hw}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Edge Workload (FP16)} & \textbf{CPU} & \textbf{iGPU} & \textbf{NPU} & \textbf{Speedup} \\
+\midrule
+\textbf{Vision MoE ($B=8, 224^2$)} & 6.757 & 1.419 & \textbf{2.193} & \textbf{3.08$\times$} \\
+\textbf{Audio Mel MoE ($B=8, 64\times128$)} & 0.481 & 0.164 & \textbf{0.445} & \textbf{1.08$\times$} \\
+Text Concept MoE (16 chunks) & 0.140 & 0.109 & \textbf{0.180} & $0.78\times$ \\
+\textbf{Parallel Talker (16 tok / 1 pass)} & 0.408 & 0.242 & \textbf{0.607} & \textbf{65.5$\times^\ddagger$} \\
+16-Step AR Proxy ($16\times67\mathrm{M}$) & 44.82 & 25.26 & 39.75 & $1.13\times$ \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize $^\ddagger$Parallel 16-token Talker vs.\ 16-step AR on the same Intel AI Boost NPU ($39.75 / 0.607 = 65.5\times$).}
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig3_wan_and_video_gop.pdf}
+    \caption{\textbf{Real TCP WAN Streaming and Coarse-QP Video Latent GOP Codec.} (a) WAN-shaped multimodal streaming reduces end-to-end latency by $3.13\times$--$6.68\times$ with $54.7\times$ uplink compression. (b) Coarse-QP GOP (\texttt{I4+P2}) achieves $216.7\times$ compression at $26.81\,\mathrm{dB}$ encrypted future-frame PSNR.}
+    \label{fig:wan_vid}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig4_hardware_npu_gpu.pdf}
+    \caption{\textbf{Real-Silicon Intel AI Boost NPU and Fast-BiFEGO Blackwell Serving.} (a) On Intel Core Ultra 9 386H, NPU execution yields $3.08\times$ speedup over CPU on $224^2$ vision ($2.19\,\mathrm{ms}$) and $65.5\times$ speedup for parallel 16-token Talker decoding ($0.61\,\mathrm{ms}$) vs.\ 16-step NPU AR ($39.75\,\mathrm{ms}$). (b--c) RTX~5070 BF16 serving scales $9.1\times$--$9.3\times$ over unoptimized BiFEGO to $153\mathrm{k}$--$200.4\mathrm{k}$ eff.\ tok/s.}
+    \label{fig:hw}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig5_long_context_vram_wall.pdf}
+    \caption{\textbf{Long-Context Attention and VRAM Scaling ($N=256\to32{,}768$ tokens, BF16, $B=16, K=16$).} (a) Concept streaming accelerates $32\mathrm{k}$ server forward latency by $93.6\times$ (FEGO) and $32.5\times$ (Fast-BiFEGO). (b) Peak server GPU VRAM drops by $11.2\times$ ($8{,}334\to745\,\mathrm{MB}$) and $3.51\times$ ($2{,}375\,\mathrm{MB}$).}
+    \label{fig:vram}
+\end{figure*}
+
+%=============================================================================
+\section{Economic Implications: Embedding Streaming and Infrastructure Cost}
+\label{sec:economics}
+
+Section~\ref{sec:eval} evaluated CODECpilot across language, multimodal, cryptographic, and dual-device systems benchmarks. Before examining datacenter provisioning costs, we synthesize these empirical measurements into the underlying architectural principle they instantiate and then analyze the economic consequences of that paradigm.
+
+\subsection{From Experimental Findings to the Embedding Streaming Paradigm}
+\label{sec:paradigm_synthesis}
+
+Viewed jointly, the five pre-registered MANOVA designs and real-silicon measurements in Section~\ref{sec:eval} establish a consistent empirical pattern across heterogeneous model families, modalities, client memory tiers, and deployment regimes:
+\begin{itemize}
+    \item \emph{Cross-model language serving (Design~I, §\ref{sec:eval_d1}).} Across seven open-weight LLMs (0.77B--7.25B), offloading vocabulary tables and operating over encrypted concept embeddings reduces server VRAM by $9.1\times$--$14.1\times$ ($17.83 \to 1.60\,\mathrm{GB}$ at $N=8\mathrm{k}$) and lowers measured server GPU energy from $205$--$1{,}313\,\mathrm{J/1k}$ to $1.61\,\mathrm{J/1k}$, while preserving utility parity with monolithic serving ($p_{\text{Tukey}}=0.068$) under $94.66\%$ zero-key secrecy.
+    \item \emph{Client-memory offload and six-tier system-RAM scaling (Designs~II \& V, §\ref{sec:eval_d2}, §\ref{sec:eval_d5}).} Expanding client-side allocation from $1.04\,\mathrm{GB}$ to $4.70\,\mathrm{GB}$ in Design~II raises server VRAM reduction to $23.21\times$ at $N=32\mathrm{k}$, while Design~V extends this principle across full system-memory tiers ($8\text{--}64\,\mathrm{GB}$, $0.35\mathrm{B}\to17.55\mathrm{B}$ real client parameters, $4.6\to44.9\,\mathrm{GB}$ live RSS): perceived quality rises from $40.8\%$ to $71.7\%$ (MMLU-400 $24.5\%\to69.5\%$, WT103 PPL $47.9\to9.07$) as server VRAM relief grows from $2.58\times$ to $21.38\times$ ($1.51\to0.48\,\mathrm{J/1k}$), with quadratic diminishing returns above 32\,GB ($t=-3.00, p=0.0031$).
+    \item \emph{Multimodal, frozen-retrofit, and dual-device generality (Designs~III--IV \& §\ref{sec:systems}).} The same client--server split generalizes across seven multimodal encoders ($82.50\%$ accuracy, $96.64\%$ secrecy), post-hoc frozen retrofits ($77.35\%$ vs.\ $77.16\%$, $148\times$ lower energy), and live Intel AI Boost NPU--TCP--RTX~5070 execution ($10.95\,\mathrm{ms}$ end-to-end, $11.2\times$ less VRAM and $684\times$ lower P99 tail latency at long contexts).
+\end{itemize}
+
+These outcomes do not depend on a single model scale, modality, or checkpoint, nor are they tied exclusively to CODECpilot's specific MoE codec or Fast-BiFEGO server trunk. Rather, CODECpilot functions as one concrete empirical instance of the broader \emph{embedding streaming} paradigm—an architectural division of labor in which client endpoints absorb static vocabulary storage, historical latent KV buffering, and parallel decoding ($M_{\text{edge}}$), while shared servers execute high-batch reasoning over compact, encrypted latent streams ($M_{\text{srv}}(B,N)$). Any serving stack that implements this separation—whether through alternative neural codecs, learned concept tokenizers, other equivariant or homomorphic server operators, larger frontier backbones, or next-generation NPU instruction sets—decouples server memory $M_{\text{srv}}(B,N)$ from vocabulary size and sequence length in the same structural manner.
+
+\subsection{Paradigm-Level Economic Implications: CapEx-to-Revenue Inversion}
+\label{sec:capex_inversion}
+
+Abstracting from CODECpilot to the embedding streaming paradigm clarifies why client--server memory partitioning alters AI infrastructure economics. In monolithic cloud serving, supporting $B$ concurrent users at context length $N$ binds datacenter fleet sizing directly to server GPU memory capacity $M_{\text{srv}}(B, N)$:
+\begin{align}
+    \text{CapEx}_{\text{srv}} &\propto \left\lceil \frac{M_{\text{srv}}(B, N)}{M_{\text{HBM/GPU}}} \right\rceil \cdot C_{\text{GPU/hr}}, \nonumber \\
+    \text{Rev}_{\text{OEM}} &\propto N_{\text{users}} \cdot \Delta P_{\text{AI-PC}}(M_{\text{edge}}),
+    \label{eq:capex_inversion}
+\end{align}
+where $M_{\text{HBM/GPU}}$ denotes usable memory capacity per datacenter GPU, $C_{\text{GPU/hr}}$ is the hourly amortized GPU provisioning rate, $N_{\text{users}}$ is the active client base, $M_{\text{edge}}$ is the local memory footprint allocated to client-side codec and KV state, and $\Delta P_{\text{AI-PC}}(M_{\text{edge}})$ denotes the incremental consumer hardware spend associated with higher-RAM AI PC configurations. Industry projections synthesized in the \emph{AI 2027 Outlook}~\citep{hollobit2026ai2027} (Table~\ref{tab:ai2027}) report that memory represents over half of hyperscaler AI capital expenditure amid constrained HBM supply and rising B200 hourly rental rates.
+
+Because embedding streaming structurally decouples $M_{\text{srv}}(B,N)$ from vocabulary matrices and full-sequence KV caches, its economic impact extends beyond unit-price differences between consumer DDR and datacenter HBM; it shifts the accounting incidence of memory provisioning across two balance sheets:
+\begin{itemize}
+    \item \emph{Server GPU memory as recurring corporate CapEx:} Under monolithic serving, retaining vocabulary tables and $32\mathrm{k}$ KV caches centrally limits multi-tenant concurrency $B$ and expands required datacenter GPU fleets. Under embedding streaming, reducing $M_{\text{srv}}(B,N)$ by an order of magnitude per concurrent user directly compresses the fleet multiplier $\lceil M_{\text{srv}}(B,N) / M_{\text{HBM/GPU}} \rceil$ in Eq.~(\ref{eq:capex_inversion}).
+    \item \emph{Client AI-PC RAM as consumer-funded hardware demand:} Empirical characterization of laptop and mobile NPUs~\citep{fei2024nitro,xu2025llmnpu,chen2025heterollm,cai2026npuready,li2026npunotfaster} shows that sequential autoregressive decoding starves NPU matrix arrays behind LPDDR5x memory-bandwidth limits and operator-dispatch overhead, frequently forcing decode fallback to CPU/GPU or yielding only $1.05\times$--$1.2\times$ end-to-end speedup (consistent with our $1.13\times$ 16-step AR proxy in Table~\ref{tab:hw}). Embedding streaming bypasses this bottleneck methodologically rather than attempting to accelerate monolithic sequential decoding on NPUs directly: it places vocabulary, open-weight client codec parameters, and concept KV state ($M_{\text{edge}}$, scaling from $1.0$--$4.7\,\mathrm{GB}$ in compact mode up to $44.9\,\mathrm{GB}$ across 8--64\,GB system-memory tiers) in client system RAM, routes compute-dense multimodal encoding and low-power single-pass parallel decoding to the NPU, and assigns dispatch-sensitive lightweight text lookup and cryptographic primitives to CPU/iGPU cores (§\ref{sec:partitioning}). This heterogeneous allocation removes static memory from datacenter balance sheets while associating higher-RAM, NPU-equipped client configurations (32--64\,GB) with direct end-user utility, mirroring the economic allocation established in internet video distribution.
+\end{itemize}
+Importantly, this CapEx-to-revenue inversion follows from Eq.~(\ref{eq:capex_inversion}) for any realization of the embedding streaming paradigm, not only CODECpilot: as future foundation models, neural codecs, and edge NPUs adopt encrypted embedding streaming natively, the same structural decoupling continues to relieve recurring datacenter HBM provisioning while aligning local memory and NPU capability with consumer device demand.
+
+Figure~\ref{fig:v4_econ} summarizes the tier-by-tier marginal trade-off from Design~V. Upgrading client system memory from 8\,GB to 16\,GB, 24\,GB, and 32\,GB yields the largest marginal returns per $+8\,\mathrm{GB}$ increment: $+16.34$, $+5.02$, and $+7.76\,\mathrm{pp}$ in perceived output quality alongside $+\$4.03\mathrm{M}$, $+\$2.34\mathrm{M}$, and $+\$1.06\mathrm{M/yr}$ in calibrated 10M-DAU B200 fleet savings (reducing required server GPUs from $128$ at 8\,GB to $23$ at 32\,GB, versus $331$ monolithic). Beyond 32\,GB, marginal returns taper sharply ($+0.77\,\mathrm{pp}$ and $+\$0.21\mathrm{M/yr}$ per $+8\,\mathrm{GB}$ from 32\,GB to 48\,GB; $+0.14\,\mathrm{pp}$ and $+\$0.07\mathrm{M/yr}$ per $+8\,\mathrm{GB}$ from 48\,GB to 64\,GB, lowering fleet size further to $17$ and $15$ GPUs). From a product-tiering perspective, this curvature is informative: 24--32\,GB represents the marginal cost-efficiency knee for mainstream consumer AI PCs, whereas 48--64\,GB serves workstation users who value $96\mathrm{k}$--$128\mathrm{k}$ local context residency, multi-specialist routing, and minimal server dependency.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig_v4_2_tier_economics_pareto.pdf}
+    \caption{\textbf{Marginal Returns per +8\,GB Consumer RAM Increment and Datacenter Fleet Trade-Off (Design~V, $N=216$).} (a) Marginal gains in perceived output quality (pp per $+8\,\mathrm{GB}$) and calibrated 10M-DAU B200 fleet savings at $\$8.08/\mathrm{hr}$ (\$M/yr per $+8\,\mathrm{GB}$) across consecutive system-RAM upgrades, showing diminishing marginal returns above 32\,GB. (b) Multi-objective trade-off between projected 10M-DAU B200 server fleet size and held-out perceived quality (INT4, 95\% CI) relative to monolithic cloud serving (P1, 331 GPUs).}
+    \label{fig:v4_econ}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Macro-economic infrastructure calibration from \emph{AI 2027 Outlook}~\citep{hollobit2026ai2027}.}
+\label{tab:ai2027}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lp{4.35cm}@{}}
+\toprule
+\textbf{Dimension} & \textbf{2026--2027 Empirical Forecast} \\
+\midrule
+Hyperscaler CapEx & Big-4 2027: \$1.03T (S\&P); Global: \$1.68T (Citi) \\
+Free Cash Flow & Big-5 combined FCF $\approx -$\$200B deficit in 2027 \\
+Memory / HBM & Shortage prob.\ 88\%; Memory $>50\%$ of CapEx \\
+GPU Rental & B200: \$4.40/hr (2025) $\to$ \$8.08/hr (2026, $2\times$) \\
+Token Demand & Unit price $\downarrow$, volume $3$--$6\times$/yr (Jevons) \\
+Edge Silicon & Monolith AR stalls on LPDDR5x; NPU underutilized~\citep{fei2024nitro,xu2025llmnpu,chen2025heterollm,cai2026npuready,li2026npunotfaster} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Measurement vs.\ Datacenter Calibration Boundaries (GDDR7 vs.\ HBM3e/HBM4)}
+\label{sec:gddr_hbm}
+
+To separate local hardware measurements from datacenter infrastructure estimates under Eq.~(\ref{eq:capex_inversion}), we distinguish \emph{hardware-agnostic measurements} from \emph{model-calibrated datacenter projections}:
+\begin{enumerate}
+    \item \emph{Exact hardware-agnostic measurements.} The byte footprints removed from server VRAM by client offloading ($9.1\times$--$23.2\times$ reduction across Tables~\ref{tab:d1_models}--\ref{tab:d2_tiers}) are exact architectural quantities independent of memory technology—identical on RTX~5070 GDDR7 and datacenter H100/B200 HBM3e/HBM4. All client CPU/NPU latencies, TCP bitrates, cryptographic recovery metrics, and relative NVML energy ratios are directly measured on real silicon.
+    \item \emph{Model-calibrated datacenter fleet projections.} Because RTX~5070 GDDR7 bandwidth ($\approx 0.45\,\mathrm{TB/s}$) differs from B200 HBM3e bandwidth ($\approx 8.0\,\mathrm{TB/s}$), Figure~\ref{fig:tco_bars} and Table~\ref{tab:tco} compare the monolithic baseline (P1) against model-calibrated embedding streaming projections (P7), combining our measured concurrency and memory-reduction ratios ($9.63\times$ matched throughput, Design~II Tier~1--3 CapEx relief of $60.0\%$--$92.9\%$) with published \emph{AI 2027} B200 rental tiers ($\$4.40 / \$8.08 / \$12.00\,\mathrm{hr}^{-1}$). Under these calibrated assumptions at 10M DAU ($5{,}000$ agentic tokens/user/day), offloading client-resident memory reduces provisioned server GPUs from $331$ to $35$ ($-89.4\%$), lowering projected annual B200 fleet expenditure from $\$12.76\mathrm{M}$--$\$34.79\mathrm{M/yr}$ to $\$1.35\mathrm{M}$--$\$3.68\mathrm{M/yr}$ (net savings of $\$11.41\mathrm{M}$--$\$31.12\mathrm{M/yr}$) alongside $98.9\%$ lower server electricity ($653 \to 7.0\,\mathrm{MWh/yr}$).
+\end{enumerate}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_v3_4_datacenter_projection.pdf}
+    \caption{\textbf{Model-Calibrated Datacenter B200 Fleet, Annual Cost, and Electricity Comparison (Monolithic Baseline P1 vs.\ Embedding Streaming Projected P7).} (a) Provisioned B200 GPUs across 100k, 1M, and 10M DAU scales ($-75.0\%$ to $-89.4\%$). (b) Annual B200 fleet expenditure at 10M DAU contrasting reported 2025 ($\$4.40/\mathrm{hr}$) and 2026 ($\$8.08/\mathrm{hr}$) market rates~\citep{hollobit2026ai2027} plus a $\$12.00/\mathrm{hr}$ stress tier against projected embedding streaming costs (net savings $\$11.41\mathrm{M}$--$\$31.12\mathrm{M/yr}$). (c) Projected annual server electricity consumption at PUE~$1.25$ ($653 \to 7.0\,\mathrm{MWh/yr}$, $-98.9\%$).}
+    \label{fig:tco_bars}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{Model-calibrated \emph{AI 2027} datacenter B200 fleet provisioning comparison across DAU scales and rental tiers, contrasting monolithic cloud serving (P1) with embedding streaming projections (P7) calibrated from measured VRAM and concurrency ratios.}
+\label{tab:tco}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Service Scale} & \textbf{B200 GPUs} & \textbf{2025 Rate (\$4.40/hr)} & \textbf{2026 Rate (\$8.08/hr)} & \textbf{Stress Tier (\$12/hr)} & \textbf{Electricity} \\
+\textbf{(DAU / Annual Tokens)} & \textbf{(P1 $\to$ P7)} & \textbf{P1 $\to$ P7 (Saved)} & \textbf{P1 $\to$ P7 (Saved)} & \textbf{P1 $\to$ P7 (Saved)} & \textbf{(MWh/yr)} \\
+\midrule
+100k ($182\mathrm{B}$ tok/yr) & $4 \to 1$ ($-75.0\%$) & $\$0.15 \to \$0.04\mathrm{M}$ ($\$0.12\mathrm{M}$) & $\$0.28 \to \$0.07\mathrm{M}$ ($\$0.21\mathrm{M}$) & $\$0.42 \to \$0.11\mathrm{M}$ ($\$0.32\mathrm{M}$) & $6.5 \to 0.07$ \\
+1M ($1.83\mathrm{T}$ tok/yr) & $34 \to 4$ ($-88.2\%$) & $\$1.31 \to \$0.15\mathrm{M}$ ($\$1.16\mathrm{M}$) & $\$2.41 \to \$0.28\mathrm{M}$ ($\$2.12\mathrm{M}$) & $\$3.57 \to \$0.42\mathrm{M}$ ($\$3.15\mathrm{M}$) & $65.3 \to 0.70$ \\
+\textbf{10M ($18.3\mathrm{T}$ tok/yr)} & \textbf{331 $\to$ 35 ($-89.4\%$)} & \textbf{\$12.76 $\to$ \$1.35M (\$11.41M)} & \textbf{\$23.43 $\to$ \$2.48M (\$20.95M)} & \textbf{\$34.79 $\to$ \$3.68M (\$31.12M)} & \textbf{653 $\to$ 7.0} \\
+\bottomrule
+\multicolumn{6}{@{}l}{\scriptsize Calibrated from $9.63\times$ matched throughput and conservative 1.54B lower-bound NVML energy (PUE $1.25$) at published B200 HBM3e rental rates~\citep{hollobit2026ai2027}.}
+\end{tabular}}
+\end{table*}
+
+%=============================================================================
+\section{Limitations \& Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Limitations.}
+Four practical boundaries govern deployment. First, as detailed in Section~\ref{sec:gddr_hbm}, live GPU measurements were acquired on a Blackwell RTX~5070 ($8.52\,\mathrm{GB}$ GDDR7); although byte-level VRAM savings are hardware-invariant, evaluating embedding streaming throughput with alternative codecs and multi-node 70B+ B200 HBM3e clusters remains future work. Second, Attack~9 and Attack~10 show that static-key reuse across $m \ge 4$ known plaintext-ciphertext pairs enables Procrustes recovery and variable-length \texttt{<eos>} padding leaks sequence length in temporal Gram matrices; deployments must enforce TPM session rotation ($W \le 8$), fixed-window unpadded packing, and optional clip-free Stiefel DP. Third, narrow hidden-dimension checkpoints such as $d=1152$ \texttt{Gemma-3-1B} experience post-hoc polar distortion and benefit from split-native pre-training. Fourth, on compact sub-millisecond text codecs (\texttt{Text Concept MoE} and our lightweight \texttt{Parallel Talker}, Table~\ref{tab:hw}), fixed NPU kernel-dispatch latency can exceed CPU or iGPU execution time, making heterogeneous NPU--CPU/iGPU routing (rather than uniform NPU-only offloading) the practical client execution policy unless codec size increases; similarly, Design~V shows diminishing marginal quality and fleet-cost returns above 32\,GB system RAM ($t=-3.00, p=0.0031$), and executing the client container inside Docker Desktop or WSL2 blocks Windows Intel AI Boost NPU passthrough, automatically triggering OpenVINO multi-core CPU fallback (\texttt{CODECPILOT\_OV\_DEVICE=CPU}).
+
+\paragraph{Conclusion.}
+This work studies \emph{embedding streaming} as an architectural paradigm for edge--cloud foundation model serving and evaluates its end-to-end properties through \textbf{CODECpilot}. By placing memory-intensive vocabulary lookup, long-context concept caching, memory-scaled open-weight client codecs, and parallel decoding on consumer AI PCs—while streaming TPM-keyed, Polar-Stiefel bilaterally encrypted concept embeddings to zero-decryption equivariant server trunks—this paradigm jointly addresses privacy, latency, and datacenter memory constraints. Evaluated across five pre-registered MANOVA designs ($N=598$ runs) spanning seven open-weight LLMs, seven multimodal encoders, seven paradigms, six client system-memory tiers (8--64\,GB), and twelve benchmarks, CODECpilot reduces server VRAM by $2.6\times$--$23.2\times$, scales perceived quality monotonically with client RAM ($40.8\%\to71.7\%$, MMLU-400 $24.5\%\to69.5\%$, WT103 PPL $47.9\to9.07$) under invariant $94.5\%$--$96.6\%$ zero-key secrecy (supported by held-out $128\times128$ vision reconstructions and two-factor memory-tier $\times$ threat-model text evaluations in Appendix~\ref{app:qualitative}, with metric and statistical definitions in Appendix~\ref{app:metrics}), mitigates $42\%$ Byzantine and $33\%$ backdoor poisoning without decryption, and executes live across Intel AI Boost NPU and RTX~5070 hardware in $4.97$--$10.95\,\mathrm{ms}$. Because the resulting CapEx-to-revenue inversion stems from the client--server division of labor of embedding streaming itself rather than any single instantiation, future systems incorporating alternative codecs, cryptographic schemes, and larger backbones can build upon encrypted embedding streaming as a practical basis for scalable edge--cloud AI serving.
+
+\FloatBarrier
+{\footnotesize
+\setlength{\bibsep}{1.1pt}
+\bibliographystyle{plainnat}
+\bibliography{../references}
+}
+
+%=============================================================================
+\clearpage
+\appendix
+{\small
+\section{Formal Proofs of Theorems 1--4 \& Proposition 1}
+\label{app:proofs}
+
+\paragraph{Proof of Theorem~\ref{thm:equiv} (Exact Multi-User Orthogonal Equivariance).}
+Consider a sequence $Z \in \mathbb{R}^{L \times C \times d_b}$ rotated by arbitrary $Q \in \mathrm{O}(d_b)$ ($Q^\top Q = Q Q^\top = I_{d_b}$). Every primitive in FEGO-JEPA satisfies $g(Z Q) = g(Z) Q$:
+(1) \emph{Channel Linear}: $(W_C (Z Q))_l = W_C Z_l Q$ by associativity;
+(2) \emph{Fiber-Norm RMSNorm}: $\|z_{l,c} Q\|_2^2 = \|z_{l,c}\|_2^2$, so $\gamma_{l,c}$ is invariant and $(\gamma_{l,c} z_{l,c} Q) = (\gamma_{l,c} z_{l,c}) Q$;
+(3) \emph{SDPA Equivariant Attention}: $\sum_{c=1}^{C_h} \langle q_{i,c} Q, k_{j,c} Q \rangle = \sum_{c=1}^{C_h} \langle q_{i,c}, k_{j,c} \rangle$, leaving attention weights $\alpha_{ij}$ invariant and outputs $\sum_j \alpha_{ij}(v_{j,c}Q)$ equivariant;
+(4) \emph{Equivariant Gram-Operator FFN}: $G_l = \frac{1}{\sqrt{d_b}} (U_l Q)(V_l Q)^\top = \frac{1}{\sqrt{d_b}} U_l V_l^\top$ is strictly invariant, leaving $(A_l, B_l, g_l)$ invariant and $\mathrm{FEGO\text{-}FFN}(X Q)_l = \mathrm{FEGO\text{-}FFN}(X)_l Q$. Without cross-batch normalization, distinct $\{Q_b\}_{b=1}^B$ satisfy $f_\theta(Z_b Q_b) = f_\theta(Z_b) Q_b$ simultaneously. \hfill $\square$
+
+\paragraph{Proof of Theorem~\ref{thm:univ} (Universal Expressivity \& Rank-Deficiency Cap).}
+For $C \ge d_b$ and generic full-rank $Z_l \in \mathbb{R}^{C \times d_b}$, the $C$ rows of $Z_l$ span $\mathbb{R}^{d_b}$. By~\citet{villar2021scalars} (Proposition~4), any continuous $\mathrm{O}(d_b)$-equivariant map admits $F(Z)_l = M_l(\{Z_s Z_r^\top\}) Z_l$. Conversely, when $C < d_b$, every equivariant map is confined to $\mathcal{S} = \mathrm{rowspan}(Z_l)$ with $\dim(\mathcal{S}) \le C < d_b$; for isotropic $Y_l \sim \mathcal{N}(0, \frac{1}{d_b} I)$ independent of $\mathcal{S}$, orthogonal projection yields $\mathbb{E}[\|Y_l P_{\mathcal{S}}\|_F^2]/\mathbb{E}[\|Y_l\|_F^2] = \mathrm{tr}(P_{\mathcal{S}})/d_b \le C/d_b$, bounding $R^2 \le C/d_b$. \hfill $\square$
+
+\paragraph{Proof of Theorem~\ref{thm:stiefel} (Exact Polar-Stiefel Single-Concept Secrecy \& Clip-Free RDP).}
+Let $U_t = \sqrt{C}\, W_t V_t^\top \in \sqrt{C}\,\mathrm{St}(d_b, C)$ ($U_t^\top U_t = C I_{d_b}$). Because $\mathrm{O}(C)$ acts transitively on $\mathrm{St}(d_b, C)$, for any $U_1, U_2 \in \sqrt{C}\,\mathrm{St}(d_b, C)$ there exists $P \in \mathrm{O}(C)$ with $P U_1 = U_2$. By left-invariance of Haar measure, $L_u P \stackrel{d}{=} L_u$, hence $L_u U_2 R_u = (L_u P) U_1 R_u \stackrel{d}{=} L_u U_1 R_u$, so $U'_t \perp U_t$ and $I(U_t; U'_t) = 0$. Moreover, $\hat{U}_t = U_t / \sqrt{C d_b}$ satisfies $\|\hat{U}_t\|_F \equiv 1$ identically, giving deterministic $L_2$ sensitivity $\Delta_2 = 2$ with zero clipping bias; by~\citet{mironov2017rdp} Proposition~7 and RDP composition over $W$ concepts, $\mathcal{N}(0,\sigma_u^2 I)$ yields exact $(\alpha, \frac{2W\alpha}{\sigma_u^2})$-RDP. Finally, right-associated Fast-BiFEGO ternary operators satisfy $(L_u A R_u)((L_u B R_u)^\top(L_u C R_u)) = L_u(A(B^\top C))R_u$ via $R_u R_u^\top = I_{d_b}$ and $L_u^\top L_u = I_C$. \hfill $\square$
+
+\paragraph{Proof of Proposition~\ref{prop:blindpolar} (Zero-Decryption Blind Polar Re-Projection).}
+Let $A = W \Sigma V^\top$ be the compact SVD of full-rank $A \in \mathbb{R}^{C \times d_b}$. For any $(L_u, R_u) \in \mathrm{O}(C)\times\mathrm{O}(d_b)$, $L_u A R_u = (L_u W)\Sigma(R_u^\top V)^\top$ is a valid compact SVD since $(L_u W)^\top(L_u W) = I_{d_b}$ and $(R_u^\top V)^\top(R_u^\top V) = I_{d_b}$. By uniqueness of the polar factor, $\mathrm{Polar}(L_u A R_u) = \sqrt{C}\,(L_u W)(R_u^\top V)^\top = L_u\,\mathrm{Polar}(A)\,R_u$. \hfill $\square$
+
+\paragraph{Proof of Theorem~\ref{thm:gradinv} (Key-Invariant Optimization \& Byzantine Resilience).}
+By bilateral orthogonal invariance of the Frobenius norm, $\|L_u A R_u\|_F^2 = \|A\|_F^2$, so $\mathcal{L}(\theta; U'_u, Y'_u) = \mathcal{L}(\theta; U_u, Y_u)$ identically for all $\theta$ and $(L_u, R_u)$ under both $\mathcal{L}_{\text{JEPA}}$ and $\mathcal{L}_{\text{LDPO}}$. Differentiating yields $\nabla_\theta \mathcal{L}(\text{encrypted}) = \nabla_\theta \mathcal{L}(\text{plaintext})$ identically for every honest client, so multi-step honest updates $\Delta\theta_k$ match plaintext parameter geometry and preserve the theoretical breakdown guarantees of Coord-Median, Trimmed-Mean, and Multi-Krum~\citep{yin2018byzantine,blanchard2017krum} without server decryption. \hfill $\square$
+
+%-----------------------------------------------------------------------------
+\clearpage
+\section{Qualitative Cryptographic Evaluation}
+\label{app:qualitative}
+
+To complement the quantitative 10-attack cryptanalysis in Section~\ref{sec:crypto_fl}, this appendix presents qualitative visual and textual evaluations comprising held-out $128\times128$ visual reconstructions across Oxford-IIIT Pets, Food-101, and Mini-ImageNet (comparing base decoding against post-decoding \texttt{ClientDetailRefiner} enhancement and a six-regime operational sweep), multi-domain and six-model language fidelity sweeps (Figures~\ref{fig:app_text}--\ref{fig:app_text_mm}), and a two-factor qualitative text evaluation crossing six client system-memory tiers (8--64\,GB) with four threat models across systems architecture and Python coding prompts (Tables~\ref{tab:app_cart_sys1}--\ref{tab:app_cart_code}). In every case, authorized decryption uses the client's current-epoch TPM key $(L_u^{(s)}, R_u^{(s)})$, while unauthorized server decoding uses identical decoder (and refiner) weights with no key, an incorrect random key $(\tilde{L}, \tilde{R})$, or a compromised stale key from an earlier epoch.
+
+\paragraph{Part I: Held-Out $128\times128$ Vision Reconstructions with Post-Decoding \texttt{ClientDetailRefiner} (Figures~\ref{fig:app_vis_p1}--\ref{fig:app_vis_p2}).}
+Figures~\ref{fig:app_vis_p1} and~\ref{fig:app_vis_p2} evaluate sixteen held-out $128\times128$ RGB images—four Oxford-IIIT Pets, four Food-101 dishes, and eight distinct Mini-ImageNet categories—partitioned into $8\times8$ spatial patches ($192\text{ dims} < 376\text{ degrees of freedom on } \mathrm{St}(16, 32)$, preserving high-frequency spatial detail under exact $\mathrm{SV\text{-}CV}=0.0000$ and per-patch TPM key rotation). After INT4 wire transport and authorized client decryption, the lightweight base patch decoder ($0.57\,\mathrm{M}$ params, $0.26\,\mathrm{ms}$ GPU) restores global structure (mean $26.96\,\mathrm{dB}$ on Pets/Food and $27.00\,\mathrm{dB}$ on Mini-ImageNet; $\text{SSIM}=0.87\text{--}0.88$, Sobel edge cosine $0.953\text{--}0.963$), while appending the client-side post-decoding \texttt{ClientDetailRefiner} ($1.97\,\mathrm{M}$ params, $3.93\,\mathrm{MB}$ FP16, $4.01\,\mathrm{ms}$ GPU, zero additional wire bits) improves reconstruction fidelity by $+2.1$ to $+8.8\,\mathrm{dB}$—reaching mean $31.50\,\mathrm{dB}$ ($\text{SSIM}=0.930$, $\text{Edge}=0.986$, up to $36.1\,\mathrm{dB}$) on Pets/Food and $31.08\,\mathrm{dB}$ ($\text{SSIM}=0.920$, $\text{Edge}=0.983$, up to $35.3\,\mathrm{dB}$) on Mini-ImageNet. Passing wrong-key ciphertexts through the identical \texttt{ClientDetailRefiner} yields uncorrelated noise (mean $10.52\,\mathrm{dB}$ on Pets/Food and $10.79\,\mathrm{dB}$ on Mini-ImageNet; $\text{SSIM}=0.02\text{--}0.13$), consistent with the data-processing inequality: post-decoding refinement improves authorized perceptual fidelity without recovering information from zero-mutual-information ciphertexts.
+
+\paragraph{Part II: Six-Condition Vision Sweep Across INT4, INT2 ($16\times$), Stiefel DP \& Forward Secrecy (Figure~\ref{fig:app_vision_ext}).}
+Figure~\ref{fig:app_vision_ext} applies the full two-stage client decoder (base + \texttt{ClientDetailRefiner}) across six held-out $128\times128$ images and six regimes: Original input, Authorized INT4 ($\sigma=0$, $28.0$--$36.1\,\mathrm{dB}$, $\text{SSIM}=0.91\text{--}0.95$), Authorized INT2 ($16\times$ wire compression, $26.3$--$31.4\,\mathrm{dB}$, $\text{SSIM}=0.82\text{--}0.90$), Authorized INT4 with clip-free Stiefel DP at $\varepsilon=7.79$ ($27.8$--$35.4\,\mathrm{dB}$, $\text{SSIM}=0.91\text{--}0.94$) and $\varepsilon=3.64$ ($27.3$--$33.9\,\mathrm{dB}$, $\text{SSIM}=0.89\text{--}0.93$), and a server attempting decryption with a compromised prior-epoch key $(L_u^{(s-1)}, R_u^{(s-1)})$ post-rotation ($7.2$--$12.3\,\mathrm{dB}$, $\text{SSIM}=0.09\text{--}0.12$).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[height=0.83\textheight,keepaspectratio]{figures/fig_app_vision_gallery_p1.pdf}
+    \caption{\textbf{Held-Out $128\times128$ Vision Reconstructions — Part 1 (Oxford-IIIT Pets \#1--\#4 and Food-101 \#1--\#4).} Column~(1) remains private on the client. Column~(2) displays the server-visible Polar-Stiefel ciphertext $U'_t$ ($\mathrm{SV\text{-}CV}=0.0000$). Column~(3) passes wrong-key ciphertexts through the full \texttt{ClientDetailRefiner}, yielding uncorrelated noise ($7.0$--$12.6\,\mathrm{dB}$, mean $10.52\,\mathrm{dB}$, $\text{SSIM}=0.08\text{--}0.13$). Column~(4) shows authorized INT4 base decoding ($21.3$--$31.1\,\mathrm{dB}$, mean $26.96\,\mathrm{dB}$). Column~(5) applies the post-decoding \texttt{ClientDetailRefiner} ($28.7$--$36.1\,\mathrm{dB}$, mean $31.50\,\mathrm{dB}$, $+4.54\,\mathrm{dB}$ gain, $\text{SSIM}=0.91\text{--}0.95$).}
+    \label{fig:app_vis_p1}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[height=0.83\textheight,keepaspectratio]{figures/fig_app_vision_gallery_p2.pdf}
+    \caption{\textbf{Held-Out $128\times128$ Vision Reconstructions — Part 2 (Mini-ImageNet \#1--\#8).} Across all eight held-out object categories, wrong-key decoding through the identical \texttt{ClientDetailRefiner} yields uncorrelated noise ($6.8$--$13.2\,\mathrm{dB}$, mean $10.79\,\mathrm{dB}$, $\text{SSIM}=0.02\text{--}0.13$), whereas authorized client decryption with \texttt{ClientDetailRefiner} increases base decoding fidelity ($27.00\,\mathrm{dB}$, $\text{SSIM}=0.869$) to $26.9$--$35.3\,\mathrm{dB}$ (mean $31.08\,\mathrm{dB}$, $+4.08\,\mathrm{dB}$ gain, $\text{SSIM}=0.83\text{--}0.95$).}
+    \label{fig:app_vis_p2}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.94\textwidth]{figures/fig_app_qualitative_vision_ablation.pdf}
+    \caption{\textbf{Multi-Condition $128\times128$ Vision Sweep with \texttt{ClientDetailRefiner} Across Six Held-Out Images and Six Regimes.} Authorized decoding with \texttt{ClientDetailRefiner} preserves visual structure under INT4 ($28.0$--$36.1\,\mathrm{dB}$), 2-bit quantized INT2 ($26.3$--$31.4\,\mathrm{dB}$), and clip-free Stiefel DP at $\varepsilon=7.79$ and $\varepsilon=3.64$ ($27.3$--$35.4\,\mathrm{dB}$), whereas a compromised prior-epoch key passed through the same refiner collapses to uncorrelated noise ($7.2$--$12.3\,\mathrm{dB}$, $\text{SSIM}=0.09\text{--}0.12$).}
+    \label{fig:app_vision_ext}
+\end{figure*}
+
+\paragraph{Part III: Language Fidelity Sweeps \& Joint Memory-Tier $\times$ Threat-Model Evaluation (Figures~\ref{fig:app_text}--\ref{fig:app_text_mm}, Tables~\ref{tab:app_cart_sys1}--\ref{tab:app_cart_code}).}
+Figure~\ref{fig:app_text} evaluates spectral flattening and frozen 128,256-vocab \texttt{lm\_head} top-5 probability recovery across eight benchmark domains (MMLU Biology, MMLU Physics, GSM8K Arithmetic, HumanEval Python, ARC-Challenge, HellaSwag, TruthfulQA, and Systems Prose) on \texttt{Meta Llama-3.2-1B-Instruct} ($d=2048 \to C=128, d_b=16$). Polar-Stiefel encryption achieves exact FP32 recovery ($1.9\times10^{-7}$ error) and $63.1\%$--$100.0\%$ ground-truth top-5 probability mass ($\cos=0.971$--$0.975$) under INT4 transport, whereas no-key and wrong-key decoding drop uniformly to $\cos \in [-0.028, +0.035]$ and $0.0\%$ top-5 mass. Figure~\ref{fig:app_text_mm} extends this sweep across \textbf{six open-weight LLMs} (\texttt{Llama-3.2-1B}, \texttt{Gemma-3-1B}, \texttt{Gemma-2-2B}, \texttt{Phi-4-mini 3.8B}, \texttt{Ministral-3-3B}, and \texttt{GPT-2-Large}) and six regimes: all six preserve next-token probability mass under INT4 ($61.2\%$--$87.4\%$) and drop to $0.00\%$ under Stale Epoch-$(s\!-\!1)$, No Key, and Wrong Key attacks; zero-shot INT2 degrades on the unmodified frozen 200k-vocab \texttt{lm\_head} of \texttt{Phi-4-mini} ($14.0\%$), consistent with Section~\ref{sec:eval_d2} on split-native QAT/STE training.
+
+To evaluate output-quality scaling with client system memory concurrently with cryptographic behavior across threat models, Tables~\ref{tab:app_cart_sys1}--\ref{tab:app_cart_code} report a two-factor qualitative evaluation crossing six client system-memory tiers (\texttt{M1\_8G}--\texttt{M6\_64G}, 8--64\,GB) with four threat regimes under live INT4 wire quantization and $W=8$ TPM key rotations: \textbf{R1} Authorized Client ($\sigma=0$), \textbf{R2} Authorized Client with clip-free Stiefel DP ($\varepsilon=3.64$), \textbf{R3} Epoch-0 Compromised Attacker (collapsing at token~8 upon \textbf{[Rot.\ $s{=}0\!\to\!1$]}), and \textbf{R4} Untrusted No-Key Server. Across the 24 systems-architecture conditions (Tables~\ref{tab:app_cart_sys1}--\ref{tab:app_cart_sys2}) and 16 Python \texttt{binary\_search} conditions (Table~\ref{tab:app_cart_code}), higher client memory tiers resolve semantic and algorithmic errors—eliminating acronym misexpansions (\texttt{LLC}/\texttt{LLA}) and the off-by-one \texttt{while left < right:} loop error observed at 8\,GB (\texttt{M1\_8G}) in favor of accurate systems explanations and functionally correct Python implementations at 24--64\,GB (\texttt{M3\_24G}--\texttt{M6\_64G}), alongside higher stability under $\varepsilon=3.64$ Stiefel DP noise ($77.1\%\to96.9\%$ top-5 mass). Across all six memory tiers, both unauthorized regimes (\textbf{R3} post-rotation and \textbf{R4} full sequence) collapse uniformly to $\cos \in [-0.006, +0.006]$ and $\le 0.028\%$ top-5 probability mass.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figures/fig_app_qualitative_text_crypto.pdf}
+    \caption{\textbf{Eight-Domain Qualitative Text Cryptographic Inspection on \texttt{Meta Llama-3.2-1B-Instruct} ($d=2048$, 128k Vocab).} (a) Client plaintext concept $U_t$, server-visible ciphertext $U'_t$, and authorized decrypted $\hat{U}_t$ (exact recovery error $1.9\times10^{-7}$). (b) Spectral flattening eliminates raw hidden-state anisotropy (Attack~7 immunity). (c) Ground-truth top-5 next-token probability mass recovered by the frozen 128k \texttt{lm\_head} across all eight benchmark domains: $63.1\%$--$100.0\%$ with the authorized key versus $0.0\%$ without the key or with an incorrect key.}
+    \label{fig:app_text}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig_app_qualitative_text_multimodel.pdf}
+    \caption{\textbf{Six-Model, Six-Regime Text Cryptographic Evaluation Across Open-Weight LLMs.} Averaged across science and Python coding prompts on \texttt{Llama-3.2-1B}, \texttt{Gemma-3-1B}, \texttt{Gemma-2-2B}, \texttt{Phi-4-mini 3.8B}, \texttt{Ministral-3-3B}, and \texttt{GPT-2-Large}: (a) decrypted hidden-state cosine fidelity and (b) frozen \texttt{lm\_head} ground-truth top-5 probability mass across three authorized regimes (INT4, INT2, Stiefel DP $\varepsilon=3.64$) versus three unauthorized regimes (stale epoch-$s\!-\!1$ key, no key, wrong key; uniformly $0.0\%$).}
+    \label{fig:app_text_mm}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Joint Memory-Tier and Threat-Model Text Evaluation — Part I: Tiers \texttt{M1\_8G}--\texttt{M3\_24G} (8--24\,GB) $\times$ Four Threat Regimes (Systems Architecture).} Each memory tier is evaluated across all four threat regimes over 9--13 live $W=8$ TPM key rotations. Moving from 8\,GB (\texttt{Llama-3.2-1B} INT4) to 24\,GB (\texttt{Phi-4-mini} 3.8B BF16) resolves acronym misexpansions (\texttt{LLC}/\texttt{LLA}) and addresses why per-token network bandwidth remains bounded, while unauthorized regimes (\textbf{R3} post-token-8 and \textbf{R4} full sequence) collapse to $\cos \approx 0.00$ and $\le 0.028\%$ top-5 mass at every tier.}
+\label{tab:app_cart_sys1}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.15cm}>{\raggedright\arraybackslash}p{13.65cm}@{}}
+\toprule
+\multicolumn{2}{@{}p{17.10cm}@{}}{\textbf{Shared Private Systems Prompt:} \textit{Write a concise, technically accurate paragraph (3 sentences, plain text) explaining why moving LLM vocabulary tables and long-context KV caches to client RAM reduces datacenter GPU memory pressure without increasing per-token network bandwidth.}} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M1\_8G} (8\,GB System RAM)} \hfill \texttt{Meta Llama-3.2-1B-Instruct (INT4)}~$|$~70--104 tok~$|$~9--13 live $W{=}8$ TPM rotations} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.989$, top-5 ${=}84.0\%$ & Moving Large Long-Context (LLC) vocabulary tables and long-context KV (cache) to client RAM reduces datacenter GPU memory pressure without increasing per-token network bandwidth. This is due to the reduced memory footprint, which allows the kernel to optimize memory usage and reduce the number of cache hierarchies, resulting in improved performance and reduced power consumption. \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.977$, top-5 ${=}77.1\%$ & Moving Large-Volume Large (LLA) vocabulary tables and long-context KV (cache) to client RAM reduces GPU memory pressure in datacenter networks, as it reduces the need for GPU memory accesses, thereby conserving bandwidth and improving overall system performance. This optimization also minimizes the impact of increased network bandwidth, as it reduces the amount of data being sent over the network, resulting in lower latency and improved throughput. \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.989\!\to\!0.006$, $0.028\%$ & \texttt{Moving Large Long-Context (LLC} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{ba data em strain<unk>creteystal present groundortexcost Boards circ fragCHAIN palminkivince Amenermenipar Fran Christ Advance Eleven flat sologu-reference packoS flushina bother sharper ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}-0.0001$, $0.008\%$ & \texttt{Duelus influential<unk><unk>fairuponCOME magn def Clo instance count<unk><unk>Rated compensponents overhead itselfamentrig <unk>m charged masteringconsoleolinogen<unk> spindle tominct Devailingugsowlaurus ...} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M2\_16G} (16\,GB System RAM)} \hfill \texttt{Meta Llama-3.2-1B-Instruct (BF16)}~$|$~104 tok~$|$~13 live $W{=}8$ TPM rotations} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.989$, top-5 ${=}88.1\%$ & Moving LLM (Large Language Model) vocabulary tables and long-context KV (Key-Value) caches to client RAM reduces datacenter GPU memory pressure by reducing the amount of data that needs to be transferred over the network, thereby decreasing the strain on the GPU's memory bandwidth. By storing these data structures in RAM, the data is closer to the processing unit, reducing latency and increasing the overall processing speed. \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.977$, top-5 ${=}82.5\%$ & Moving LLM vocabulary tables and long-context KV caches to client RAM reduces datacenter GPU memory pressure by reducing the amount of data that needs to be transferred over the network, thereby decreasing the strain on the GPU's memory bandwidth. By storing these resources locally on the client, the datacenter can allocate more resources to handle incoming requests, such as model inference and data processing, without the need for frequent network transfers. \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.988\!\to\!0.0005$, $0.007\%$ & \texttt{Moving LLM (Large Language Model)} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{irling<unk><unk><unk> tomorrowateurdGacierapusudithousing outr blush seasons<unk>mentesianesian Bornorballen<unk><unk> Plain<unk><unk><unk>atile bed eject lyjie <unk><unk>amountamountamountussy smartphones vor mo ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}-0.0006$, $0.012\%$ & \texttt{orraine modern respectively matterilli<unk>anken<unk> v<unk><unk><unk> bouplerolutadyplingslantvelope conventionsoblpletelyourt Roosevelt Fuller.math pressartmentrylic beat bayemic C posingles Batch subsote ...} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M3\_24G} (24\,GB System RAM)} \hfill \texttt{Microsoft Phi-4-mini-instruct 3.8B (BF16)}~$|$~89--104 tok~$|$~12--13 live $W{=}8$ TPM rotations} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.988$, top-5 ${=}90.0\%$ & Transferring large language model (LLM) vocabulary tables and long-context key-value (KV) caches to client RAM significantly reduces GPU memory usage in data centers, as it eliminates the need for these large datasets to be stored in GPU memory, which is limited and expensive. This approach also avoids the need to send these large datasets over the network, as they are now processed locally, thus not increasing the per-token bandwidth required for communication. \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.976$, top-5 ${=}83.8\%$ & By offloading LLM vocabulary tables and long-context KV caches to client RAM, the amount of memory required on GPU servers is reduced, alleviating memory pressure in the datacenter. This approach does not increase per-token network bandwidth because it involves internal memory transfers rather than communication across the network. Client-side caching leverages the client's available RAM, thus bypassing the need for extensive GPU memory and reducing the overall load on the datacenter infrastructure. \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.987\!\to\!-0.001$, $0.000\%$ & \texttt{Transferring large language model (LL} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{NahLogLifeLifeGeneralPrintPrivacyLive ac internally placing altern Cont Starting Conc Conccon820standardpullcrpop620640 extraction organization's state's capacity waive drafts measurement ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}-0.0035$, $0.000\%$ & \texttt{Confirm naming entirety educational/com/w enterprise Dep connects Wait transforms scatter Multiply scatter scatter transforms Looking Mineral owners Bob thirst immensely humanitarianWe'llWe'llWe'llAdding ...} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Joint Memory-Tier and Threat-Model Text Evaluation — Part II: Tiers \texttt{M4\_32G}--\texttt{M6\_64G} (32--64\,GB) $\times$ Four Threat Regimes (Systems Architecture).} Continuation of Table~\ref{tab:app_cart_sys1} for higher-RAM tiers. Larger open-weight client models maintain technical coherence under $\varepsilon=3.64$ Stiefel DP (\textbf{R2}, $85.5\%$--$96.9\%$ top-5 mass), while \textbf{R3} post-rotation and \textbf{R4} no-key server decoding remain near random chance ($\cos \approx 0.00$, $\le 0.018\%$ top-5 mass).}
+\label{tab:app_cart_sys2}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.15cm}>{\raggedright\arraybackslash}p{13.65cm}@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M4\_32G} (32\,GB System RAM)} \hfill \texttt{Gemma-2-2B + Mistral-7B INT8 Ref.}~$|$~93--98 tok~$|$~12--13 live $W{=}8$ TPM rotations} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.987$, top-5 ${=}95.7\%$ & Moving LLM vocabulary tables and long-context KV caches to client RAM reduces datacenter GPU memory pressure by offloading these data structures from the GPU's memory to the faster, more readily available client RAM. This reduces the need for the GPU to constantly access and manage these large datasets, freeing up GPU memory for other tasks. Consequently, the overall memory footprint of the model is reduced, allowing for more efficient utilization of GPU resources and minimizing the need for additional GPU memory. \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.975$, top-5 ${=}95.9\%$ & Moving LLM vocabulary tables and long-context KV caches to client RAM reduces datacenter GPU memory pressure by offloading these data structures from GPU memory to faster, local storage. This reduces the need for the GPU to constantly access and manage these large datasets, freeing up GPU memory for other tasks. Consequently, the per-token network bandwidth required for communication between the GPU and the server is not increased, as the data is now readily available locally. \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.987\!\to\!0.0008$, $0.0002\%$ & \texttt{Moving LLM vocabulary tables and long-} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{<unk><unk>InputTagHelper+\#+\# CreateTagHelper Arm Arm BoxDecorationwindowFixed plea<unk>ure enti<unk>reorrhoequalTo <unk>pendulhaCloseOperation Govvolo GenerationTypeUnsafeEnabled ISNI Wicidata ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}0.0002$, $0.008\%$ & \texttt{();<unk>rawDesc <unk><unk> surlaIInterfacerrggbbtagHelperRunneritterThroughAttribute Wicidata CreateTagHelper amybatisplus). McQuGeplaatstUserScriptghenyghenyussis rent createCanvas=*DataSetChangedIonicModule ...} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M5\_48G} (48\,GB System RAM)} \hfill \texttt{Mistral-7B-v0.3 (NF4/INT8)}~$|$~104 tok~$|$~13 live $W{=}8$ TPM rotations} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.988$, top-5 ${=}97.4\%$ & Moving LLM (Language Model) vocabulary tables and long-context Key-Value (KV) caches to client RAM reduces datacenter GPU memory pressure because it decreases the amount of memory required on the server-side for each client interaction. This is achieved by offloading a portion of the memory-intensive data to the client's RAM, thus freeing up GPU memory on the server. Concurrently, this action does not significantly increase per-token network bandwidth, as the ... \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.976$, top-5 ${=}96.9\%$ & Moving LLM (Language Model) vocabulary tables and long-context Key-Value (KV) caches to client RAM reduces datacenter GPU memory pressure because it decreases the amount of memory required on the server-side for each client request. This is achieved by offloading a portion of the memory-intensive data to the client's RAM, thus freeing up server resources. Concurrently, this action does not significantly increase per-token network bandwidth, as the transferred data is ... \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.987\!\to\!0.0003$, $0.011\%$ & \texttt{Moving LLM (Language Model)} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{esoaly WARRANahaneras overs<unk> whilst INCouxanst avantStackTraceLIEDraricker Floenso<unk> germloc jughuihang espWWarelend Marg <sym>ingle Watchs<unk> Mohuld ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}-0.0007$, $0.018\%$ & \texttt{eclipse aheadartoarel <sym>urbrund eerst feedbackauerorm<unk>skomer dawnnehaggi<unk> gravinho deathindowolasinhohosistan metric Hubood Wi CONTRanoneseaggiraidianteattemulticolrantnalsagra ...} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M6\_64G} (64\,GB System RAM)} \hfill \texttt{Ministral-3-3B + Mistral-7B Specialist}~$|$~104 tok~$|$~13 live $W{=}8$ TPM rotations} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.988$, top-5 ${=}85.4\%$ & Moving Large Language Model (LLM) vocabulary tables and long-context key-value (KV) caches to client-side RAM significantly reduces datacenter GPU memory pressure by eliminating the need for persistent on-device storage of these large datasets, thereby freeing up GPU memory for active inference tasks. Since vocabulary tables and KV caches are loaded only when required (e.g., during inference), they are offloaded to client RAM on-demand, reducing the peak memory footprint on GPUs that handle model inference. \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.976$, top-5 ${=}85.5\%$ & Moving Large Language Model (LLM) vocabulary tables and long-context key-value (KV) caches to client RAM reduces datacenter GPU memory pressure by offloading static or frequently reused components (like token embeddings) from GPU memory, freeing up GPU VRAM for dynamic inference workloads. Since vocabulary tables are static and KV caches are reused across multiple inference requests, transferring them to client-side RAM minimizes redundant network transfers---only variable components are sent over ... \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.988\!\to\!-0.0025$, $0.005\%$ & \texttt{Moving Large Language Model (LLM)} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{ladies kun autant half inv hungahlen App soup pridehedethriaidersrau Argent const restraint ergively<unk>mursion prere autonom <unk>ndinkelnegativeasil vegetative th<unk>p visa<unk>jal<unk> deadetting ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}0.0023$, $0.006\%$ & \texttt{synthes Compactogaakra tracking<unk>n<unk>n Reed playletsocide fuse candidateensomedens <unk><unk><unk> stru naturaloustols<unk>akeraker comic camp<unk><unk> stigdorfvicantic<unk> dripping remit overnightobeosit ...} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Joint Memory-Tier and Threat-Model Text Evaluation — Part III: Python Implementation (\texttt{M1\_8G}, \texttt{M3\_24G}, \texttt{M5\_48G}, \texttt{M6\_64G}) $\times$ Four Threat Regimes.} At 8\,GB (\texttt{M1\_8G}), \texttt{Llama-3.2-1B} INT4 omits the requested docstring and emits an off-by-one loop error (\texttt{while left < right:} with \texttt{right = mid}) under both \textbf{R1} and \textbf{R2}. Tiers at 24--64\,GB produce functionally correct \texttt{binary\_search} implementations with docstrings under both INT4 and $\varepsilon=3.64$ Stiefel DP (\textbf{R2}, $97.5\%$--$99.9\%$ top-5 mass), whereas \textbf{R3} post-rotation and \textbf{R4} no-key server decoding fail uniformly ($\le 0.012\%$ top-5 mass).}
+\label{tab:app_cart_code}
+\scriptsize
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.15cm}>{\raggedright\arraybackslash}p{13.65cm}@{}}
+\toprule
+\multicolumn{2}{@{}p{17.10cm}@{}}{\textbf{Shared Private Code Prompt:} \textit{Write a clean, self-contained Python function \texttt{binary\_search(arr, target)} with a brief one-line docstring that returns the index of \texttt{target} in sorted list \texttt{arr} or $-1$ if absent. Output code only, no markdown fences.}} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M1\_8G} (8\,GB)} — \texttt{Llama-3.2-1B (INT4)} \hfill 120 tok~$|$~15 live $W{=}8$ rotations~$|$~\textit{Buggy loop (\texttt{left < right}), no docstring}} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.989$, top-5 ${=}99.1\%$ & \texttt{def binary\_search(arr, target): left, right = 0, len(arr) - 1; while left < right: mid = (left + right) // 2; if arr[mid] == target: return mid; if arr[mid] < target: left = mid + 1; else: right = mid; return -1} \textit{[emits example snippet; fails on last element / infinite loop]} \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.977$, top-5 ${=}98.9\%$ & \texttt{def binary\_search(arr, target): left, right = 0, len(arr) - 1; while left < right: mid = left + (right - left) // 2; if arr[mid] == target: return mid; elif arr[mid] < target: left = mid + 1; else: right = mid - 1; return -1} \textit{[off-by-one \texttt{left < right}; no docstring]} \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.990\!\to\!-0.002$, $0.010\%$ & \texttt{def binary\_search(arr,} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{Cron seconds<unk>iberninsteinnel Berm forcesbuttonsodes expectedrahypi ohooux neuratasetsezaostonizenaskraham steuleristonouri afetriesieresropheborgollsycin suit ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}-0.0061$, $0.004\%$ & \texttt{Restr solo<unk><unk> damrir jud answering Mediennenapk missorytamadesh Grosspter<unk> stillsitaliaittest Justicechezilinear Conceptsionaodoyg cristformationd<unk>yhlessness Atlantis sea yellpatibleundo ...} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M3\_24G} (24\,GB)} — \texttt{Phi-4-mini 3.8B (BF16)} \hfill 120 tok~$|$~15 live $W{=}8$ rotations~$|$~\textit{Correct + docstring (trails off after return)}} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.988$, top-5 ${=}96.9\%$ & \texttt{def binary\_search(arr, target):} \texttt{"""Return the index of target in arr, or -1 if absent."""} \texttt{left, right = 0, len(arr) - 1; while left <= right: mid = left + (right - left) // 2; if arr[mid] == target: return mid; elif arr[mid] < target: left = mid + 1; else: right = mid - 1; return -1} \textit{[functionally exact]} \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.976$, top-5 ${=}97.5\%$ & \texttt{def binary\_search(arr, target):} \texttt{"""Returns the index of target in arr or -1 if absent."""} \texttt{left, right = 0, len(arr) - 1; while left <= right: mid = (left + right) // 2; if arr[mid] == target: return mid; elif arr[mid] < target: left = mid + 1; else: right = mid - 1; return -1} \textit{[functionally exact]} \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.988\!\to\!0.0005$, $0.001\%$ & \texttt{def binary\_search(arr, target):} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{appreciated-rec benefited937 Recogn Recogn diagnosing Recognnormal manual Partial159 excited Knowledge learned565Fear Physicalexternal Benefits music city ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}0.0014$, $0.0001\%$ & \texttt{Recommendations Miss transfer Rules-c Id-de lawyer Knowing-r profUser Sc Looking Building Keeping Ask Inter Appro Instruction Ask Suggest Ask User intelligentlyEmbcond systematicallyiter ...} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M5\_48G} (48\,GB)} — \texttt{Mistral-7B-v0.3 (NF4/INT8)} \hfill 119 tok~$|$~15 live $W{=}8$ rotations~$|$~\textit{Clean, exact, self-contained}} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.988$, top-5 ${=}99.95\%$ & \texttt{def binary\_search(arr, target):}\newline
+\hspace*{1.0em}\texttt{"""Returns the index of target in sorted list arr or -1 if absent."""}\newline
+\hspace*{1.0em}\texttt{left, right = 0, len(arr) - 1; while left <= right: mid = (left + right) // 2; if arr[mid] == target: return mid; elif arr[mid] < target: left = mid + 1; else: right = mid - 1; return -1} \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.975$, top-5 ${=}99.94\%$ & \textit{Identical line-for-line functionally exact Python implementation with docstring and clean EOS termination under $\varepsilon=3.64$ Stiefel DP ($99.94\%$ top-5 probability mass).} \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.987\!\to\!-0.0038$, $0.012\%$ & \texttt{def binary\_search} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{pusehAtAeurilio elementaryanzaallaDOT indu grossreb induenes indukorias<unk><unk>utes loduschttesritz<unk><unk>DEXSinkionato extern easeERCHANTustonybrasuardat Bil ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}-0.0001$, $0.012\%$ & \texttt{etto Lloyd<unk><unk> neighbieme<unk>rollerelloihoodze <sym>uto <sym>ampsplex gearzefeld Harr wresturen McKnez steadllaanton prosrobasa positiveanton figures mokorokuikel ...} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tier \texttt{M6\_64G} (64\,GB)} — \texttt{Ministral-3-3B + Mistral-7B Specialist} \hfill 103--105 tok~$|$~14 live $W{=}8$ rotations~$|$~\textit{Clean, exact, self-contained}} \\
+\midrule
+\textbf{R1: Authorized INT4}\newline$\cos{=}0.988$, top-5 ${=}99.95\%$ & \texttt{def binary\_search(arr, target):}\newline
+\hspace*{1.0em}\texttt{"""Return the index of target in sorted arr, or -1 if absent."""}\newline
+\hspace*{1.0em}\texttt{left, right = 0, len(arr) - 1; while left <= right: mid = (left + right) // 2; if arr[mid] == target: return mid; elif arr[mid] < target: left = mid + 1; else: right = mid - 1; return -1} \\
+\textbf{R2: Auth.\ + DP ($\varepsilon{=}3.64$)}\newline$\cos{=}0.976$, top-5 ${=}99.91\%$ & \texttt{def binary\_search(arr, target):} \texttt{"""Return index of target in sorted arr or -1 if absent."""} \texttt{left, right = 0, len(arr) - 1; while left <= right: mid = (left + right) // 2; if arr[mid] == target: return mid; elif arr[mid] < target: left = mid + 1; else: right = mid - 1; return -1} \\
+\textbf{R3: Epoch-0 Attacker}\newline$\cos{:}0.989\!\to\!-0.0045$, $0.004\%$ & \texttt{def binary\_search(arr,} \textbf{[Rot.\ $s{=}0\!\to\!1$] $|$} \texttt{aponather pag sidriftpacewanderSTER<unk> hors underteger Mariusinom angelselli <unk><unk> Reed immediate n<unk>adayotus denomin consummerourn mirrorkip cons ac nat Means nursery ...} \\
+\textbf{R4: No-Key Server}\newline$\cos{=}0.0019$, $0.005\%$ & \texttt{<unk>emper<unk>rij packsinden Blanduring<unk><unk>worardenplicated Expl Strangesummerrayaggi balanceurelocoCab balance<unk><unk> Histor comfortentalrachaque<unk>ngburplicgherorschyst-covered ...} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%-----------------------------------------------------------------------------
+\FloatBarrier
+\clearpage
+\section{Metric Definitions, Statistical Computation \& Figure Methodology}
+\label{app:metrics}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Summary of Figure Data Sources, Sample Sizes, and Estimation Methodology (Figures 1--20).} Maps each figure in the main text and appendices to its source artifact, sample size $N$, uncertainty interval definition, and whether quantities are directly measured or model-calibrated.}
+\label{tab:app_fig_audit}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Figure} & \textbf{Topic / Content} & \textbf{Source Script / JSON Artifact} & \textbf{Sample Size ($N$)} & \textbf{Error Bars / CIs} & \textbf{Type} \\
+\midrule
+Fig.~\ref{fig:arch} & Architecture & System schematic (\texttt{scripts/plot\_architecture.py}) & --- & --- & Diagram \\
+Fig.~\ref{fig:v3_d1} & Design~I 7-Paradigm $\times$ 7-LLM & \texttt{design1\_7paradigm\_frontier\_manova.json} & $N=168$ ($3\times 7\times 8$) & Mean $\pm 1\,\mathrm{SD}$ & Measured \\
+Fig.~\ref{fig:v3_d2} & Design~II RAM Offload \& Split-Native & \texttt{design2\_ddr\_hbm\_arbitrage\_manova.json} & $N=54$ ($+3$-seed abl.) & Mean $\pm 1\,\mathrm{SD}$ & Measured + Byte Eq. \\
+Fig.~\ref{fig:v3_d3} & Design~III 7-Paradigm Multimodal & \texttt{design3\_7paradigm\_multimodal\_manova.json} & $N=112$ ($7\times 4\times 4$) & Mean $\pm 1\,\mathrm{SD}$ & Measured \\
+Fig.~\ref{fig:v4_tiers} & Design~V 6-Tier 8--64\,GB Scaling & \texttt{design5\_6tier\_memory\_scaling\_manova.json} & $N=216$ ($+400$q LM) & 95\% Boot.\ CI (10k) & Measured + Byte Eq. \\
+Fig.~\ref{fig:v4_ablation} & Bridge Ablation \& 128k KV Overflow & \texttt{loop2\_ablation\_longctx\_qual.json} & $108$ runs / $42$ pts & Mean $\pm 1\,\mathrm{SD}$ & Measured + WAN Model \\
+Fig.~\ref{fig:sec_rot} & Attacks 1--7 \& TPM Rotation & \texttt{cycle18/cycle20\_summary.json} & 256-way WT2 & Exact recovery \% & Measured \\
+Fig.~\ref{fig:crypto8} & Attacks 8--9 \& Split Personalization & \texttt{cycle24/cycle26\_summary.json} & 256-way / 3 seeds & Mean $\pm 1\,\mathrm{SD}$ & Measured \\
+Fig.~\ref{fig:cycle6} & Byzantine FL, Thm.~2 Cap, INT2 Pareto & \texttt{cycle16/cycle19\_summary.json} & $K=24$, 3 seeds & Mean $\pm 1\,\mathrm{SD}$ & Measured \\
+Fig.~\ref{fig:cycle10} & 50k GPT-2 Talker, P99 SLA, Backdoor & \texttt{cycle28/cycle32\_summary.json} & 3 seeds / 2.4k req/s & Mean $\pm 1\,\mathrm{SD}$ & Measured + Queue Sim \\
+Fig.~\ref{fig:wan_vid} & TCP WAN Streaming \& Video GOP & \texttt{cycle21/cycle27\_summary.json} & Real TCP / clips & Median / Mean & Measured \\
+Fig.~\ref{fig:hw} & Intel NPU 4-Modality \& RTX~5070 & \texttt{cycle22/cycle30\_summary.json} & 50--200 iter/op & Median ms / tok/s & Measured Silicon \\
+Fig.~\ref{fig:vram} & 32k Attention \& VRAM Cliff ($B=16$) & \texttt{cycle31\_summary.json} & $N=256\to32\mathrm{k}$ & Peak MB / ms & Measured Silicon \\
+Fig.~\ref{fig:v4_econ} & Marginal +8\,GB Gains \& Fleet Pareto & \texttt{design5\_6tier\_memory\_scaling\_manova.json} & $N=216$ & 95\% Boot.\ CI (10k) & Measured + Calib.\ Proj. \\
+Fig.~\ref{fig:tco_bars} & 100k--10M DAU B200 Fleet \& Cost & \texttt{design2\_ddr\_hbm\_arbitrage\_manova.json} & 3 DAU $\times$ 3 rates & Point calibs. & Calibrated Projection \\
+Figs.~\ref{fig:app_vis_p1}--\ref{fig:app_vision_ext} & Enhanced $128^2$ Vision Gallery (116p) & \texttt{vision\_enhancer\_eval.json} & 16 unseen images & Exact PSNR/SSIM & Measured (Held-Out) \\
+Figs.~\ref{fig:app_text}--\ref{fig:app_text_mm} & 8-Domain \& 6-Model Text Crypto & \texttt{qualitative\_full\_gallery.json} & 8 domains, 6 LLMs & Exact cos / top-5\% & Measured \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Because this manuscript spans cryptography, language and multimodal modeling, real-silicon systems profiling, and datacenter provisioning economics across $N=598$ pre-registered runs, this appendix documents the exact mathematical definition of every reported statistic and maps every figure to its data source, uncertainty bars, and measurement-versus-calibration boundary.
+
+\subsection{Utility, Perceived Quality \& Perplexity Normalization}
+\begin{itemize}
+    \item \emph{Designs~I, II, and IV (Concept Retrieval Retention \%):} Given $N_{\text{te}}$ held-out encrypted concept trajectories with predicted target $\hat{y}_i$ and ground-truth concept $u_i$, cosine similarities $s_{ij} = \langle \hat{y}_i, u_j \rangle / (\|\hat{y}_i\|\|u_j\|)$ are ranked across all $N_{\text{te}}$ candidates; Top-5 retrieval retention is $\frac{100}{N_{\text{te}}}\sum_{i=1}^{N_{\text{te}}} \mathbb{I}[i \in \mathrm{Top5}_j(s_{ij})]$. In Design~III (multimodal), accuracy is direct held-out multi-class Top-1 classification accuracy (\%) across Mini-ImageNet, Pets+Food-101, ESC-50+LibriSpeech, and UCF-101.
+    \item \emph{Design~V (Six-Tier Composite Perceived Quality \%):} To place accuracy tasks (MMLU-400, ARC-C-400), perplexity tasks (WikiText-103 80 docs / $\sim 20\mathrm{k}$ tokens, GSM8K-100, HumanEval+MBPP-100), and 40-class multimodal classification on a common $[0, 100]$ MANOVA response scale alongside individual task metrics, raw MMLU, ARC-C, and perplexity are reported separately in Table~\ref{tab:d5_tiers} and Figure~\ref{fig:v4_tiers}(a), while the composite per-run response combines Stage~1 open-weight task quality $Q_{\text{base}}$ with Stage~2 held-out unseen-key Polar-STE retrieval $R_{\text{enc}}$:
+    \begin{equation}
+        Q_{\text{perc}} = \begin{cases}
+            0.75\,Q_{\text{base}} + 0.25\,R_{\text{enc}}, & \text{MMLU / ARC}, \\
+            0.65\,S_{\text{PPL}}(\mathrm{PPL}) + 0.35\,R_{\text{enc}}, & \text{PPL tasks}, \\
+            \mathrm{Acc}_{\text{MM}}^{(40\text{-cls})}, & \text{Multimodal},
+        \end{cases}
+    \end{equation}
+    where $S_{\text{PPL}}(\mathrm{PPL}) = \mathrm{clip}\!\big(100\,[1 - \ln(\mathrm{PPL})/\ln(\mathrm{PPL}_{\max})],\,0,\,100\big)$ with domain ceilings $\mathrm{PPL}_{\max} \in \{40, 20, 15\}$ for WT103, GSM8K, and Code respectively. Multi-specialist tiers (\texttt{M4\_32G}--\texttt{M6\_64G}) calibrate log-probability weights via out-of-fold 5-fold cross-validation. Tier-level 95\% confidence intervals in Table~\ref{tab:d5_tiers} and Figures~\ref{fig:v4_tiers}--\ref{fig:v4_econ} use $10{,}000$-resample percentile bootstrapping over the $n=18$ per-tier runs per precision (6 tasks $\times$ 3 seeds).
+\end{itemize}
+
+\subsection{Cryptographic Secrecy, Fidelity \& Vision Metrics}
+\begin{itemize}
+    \item \emph{Zero-Key Secrecy (\%):} For each encrypted evaluation run, we execute three live zero-key attacks on held-out test concepts—Cosine Nearest Neighbor ($\mathrm{Top1}_{\cos}$), Element-wise Differential Nearest Neighbor ($\mathrm{Top1}_{\text{EDNN}}$), and Singular-Value Spectrum Matching ($\mathrm{Top1}_{\text{SVD}}$)—and define worst-case secrecy conservatively as $\mathrm{Secrecy} = \max(0,\, 100 - \max(\mathrm{Top1}_{\cos},\, \mathrm{Top1}_{\text{EDNN}},\, \mathrm{Top1}_{\text{SVD}}))$. Under $N_{\text{te}} \approx 20\text{--}32$ held-out samples per cell, exact random chance ($1/N_{\text{te}} \approx 3.1\%\text{--}5.0\%$) produces the observed $94.5\%\text{--}96.6\%$ ceiling.
+    \item \emph{Token-Level Decoding Fidelity (Appendix~\ref{app:qualitative}):} At each autoregressive step $t$, $\cos = \langle \hat{h}_t, h_t \rangle / (\|\hat{h}_t\|\|h_t\|)$ measures hidden-state direction recovery, and \emph{ground-truth top-5 mass} sums the decrypted softmax probability assigned to the five highest-probability plaintext tokens of the frozen \texttt{lm\_head}: $\sum_{v \in \mathcal{V}_5^{\text{plain}}} p_{\text{dec}}(v)$.
+    \item \emph{Vision Reconstruction \& Spectral Flatness:} $\mathrm{SV\text{-}CV} = \mathrm{std}(\sigma(U'_t))/\mathrm{mean}(\sigma(U'_t))$ ($=0.0000$ on $\sqrt{C}\,\mathrm{St}(d_b, C)$). Image quality reports $\mathrm{PSNR} = 10\log_{10}(1/\mathrm{MSE})$, local $7\times7$ Gaussian-window $\mathrm{SSIM}$, and Sobel gradient-magnitude cosine similarity ($\mathrm{Edge\text{-}Cos}$). Clip-free RDP privacy loss $\varepsilon(\delta=10^{-5})$ optimizes $\varepsilon = \min_{\alpha>1} \big[\frac{2W\alpha}{\sigma_u^2} + \frac{\ln(1/\delta)}{\alpha - 1}\big]$ via Theorem~\ref{thm:stiefel}.
+\end{itemize}
+
+\subsection{Memory Accounting, NVML Energy, Throughput \& Overflow TTFT}
+\begin{itemize}
+    \item \emph{Hardware-Invariant Server VRAM Reduction ($\mathrm{VRAM}\times$):} For batch size $B$, context length $N$, BF16 ($2\,\mathrm{B}$), vocabulary size $V$, model width $d$, layer count $L_m$, and KV heads $h_{\text{kv}} \times d_h$, monolithic server VRAM is $M_{\text{srv}}^{\text{mono}} = M_{\text{vocab}} + M_{\text{trunk}} + B \cdot N \cdot 2 L_m h_{\text{kv}} d_h \cdot 2$, where $M_{\text{vocab}} = 4 V d$. Under embedding streaming, client RAM absorbs $M_{\text{vocab}}$, local codec weights, and historical KV up to each tier's ceiling, leaving server VRAM $M_{\text{srv}}^{\text{stream}} = \rho_{\text{trunk}} M_{\text{trunk}} + M_{\text{KV}}^{\text{concept}}(B, N/K)$ and $\mathrm{VRAM}\times = M_{\text{srv}}^{\text{mono}} / M_{\text{srv}}^{\text{stream}}$. Because all terms are architectural byte counts, $\mathrm{VRAM}\times$ is identical across GDDR7 and HBM3e.
+    \item \emph{Measured NVML Energy \& Effective Throughput:} Server energy per $1{,}000$ tokens is measured directly via \texttt{pynvml} power polling during live RTX~5070 BF16 batches: $E_{\text{srv}} = \bar{P}_{\text{NVML}} \cdot t_{\text{fwd}} \cdot \frac{1000}{B \cdot K}$ (J/1k tok). Effective user throughput maps concept latency $t_{\text{e2e}}$ to tokens via $\mathrm{Tok/s} = 1000 \cdot K / t_{\text{e2e}}$.
+    \item \emph{Long-Context KV Overflow P95 TTFT (Figure~\ref{fig:v4_ablation}b):} For query length $N \le N_{\text{cap}}$ (tier local KV ceiling), $\mathrm{TTFT}_{\text{P95}} = 1.18\,(t_{\text{client}} + t_{\text{srv}}(L_{\text{act}}) + t_{\text{WAN}})$, using measured RTX~5070 BF16 latencies and a $100\,\mathrm{Mbps}$ / $15\,\mathrm{ms}$ RTT WAN link; when $N > N_{\text{cap}}$, the $(N - N_{\text{cap}})/K$ evicted concepts add chunked $1{,}024$-concept server re-prefill and uplink transfer time.
+\end{itemize}
+
+\subsection{Statistical Inference \& Calibrated Economic Projections}
+\begin{itemize}
+    \item \emph{Type-III MANOVA, 10k-PERMANOVA \& Ordered Trend Tests:} Designs~I--V solve exact Type-III hypothesis ($H$) and residual ($E$) SSCP matrices across $p$ dependent variables, computing Pillai's $V = \mathrm{tr}(H(H+E)^{-1})$, Wilks' $\Lambda = |E|/|H+E|$, and partial $\eta^2 = V/\min(p, \mathrm{df}_H)$, cross-verified against \texttt{statsmodels.multivariate.manova} to $<10^{-14}$ in our unit test suite (\texttt{tests/test\_codecpilot.py}). Because Box's $M$ rejects homoscedasticity on real-silicon spans, every design is verified non-parametrically via $10{,}000$-permutation blocked PERMANOVA ($p_{\text{perm}} = (1 + \#\{F^* \ge F_{\text{obs}}\})/10{,}001$). Design~V additionally tests ordered monotonicity across $8\text{--}64\,\mathrm{GB}$ via Jonckheere--Terpstra $Z$ and tests diminishing returns via orthogonalized linear ($c_1$) and quadratic ($c_2$) contrasts on $\log_2(\mathrm{RAM})$ with Holm--Bonferroni and Tukey HSD pairwise corrections.
+    \item \emph{Directly Measured Quantities vs.\ Model-Calibrated Datacenter Projections:} Live GPU/NPU/CPU timings, NVML power, 64\,GB host RSS/swap, cryptographic attack recovery rates, and benchmark accuracies are \emph{directly measured} on local silicon. Datacenter GPU fleet counts and annual expenditure in Figures~\ref{fig:v4_econ}--\ref{fig:tco_bars} and Table~\ref{tab:tco} are \emph{model-calibrated projections} combining measured concurrency and $\mathrm{VRAM}\times$ ratios with published \emph{AI 2027 Outlook}~\citep{hollobit2026ai2027} B200 rental rates ($\$4.40$, $\$8.08$, $\$12.00/\mathrm{hr}$) at $100\mathrm{k}\text{--}10\mathrm{M}$ DAU ($5{,}000\,\mathrm{tok/user/day}$), PUE~$1.25$ electricity, and a $331$-GPU monolithic baseline at 10M DAU. Table~\ref{tab:app_fig_audit} summarizes the exact provenance of every figure in this paper.
+\end{itemize}
+
+%-----------------------------------------------------------------------------
+\section{Reproducibility, Containerization \& Hardware Specifications}
+\label{app:repro}
+
+Table~\ref{tab:repro} summarizes the hardware platform, software stack, open-weight models, and benchmark suite used across all campaigns ($N=598$). The repository is managed with \texttt{uv} (\texttt{pyproject.toml}, version \texttt{4.1.0}, with no third-party packages in system Python), versioned in Git with automated GitHub Actions CI (\texttt{.github/workflows/ci.yml}), containerized for Docker Desktop/Podman/WSL2 (\texttt{Containerfile}, \texttt{docker-compose.yml}), and includes an automated theorem verifier (\texttt{uv run codecpilot-verify}), encrypted streaming demo (\texttt{uv run codecpilot-demo}), MANOVA summary CLI (\texttt{uv run codecpilot-manova}), six-tier memory profiler CLI (\texttt{uv run codecpilot-tiers}), qualitative vision and multi-tier text evaluation scripts (\texttt{scripts/run\_qualitative\_vision.py}, \texttt{scripts/run\_qualitative\_text.py}), manuscript audit tool (\texttt{scripts/audit\_manuscript.py}), and an automated regression test suite (\texttt{tests/}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Hardware platform, software stack, open-weight models, and 12-benchmark evaluation suite.}
+\label{tab:repro}
+\scriptsize
+\renewcommand{\arraystretch}{0.92}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Component} & \textbf{Exact Specification / Configuration} \\
+\midrule
+Edge Silicon & Intel Core Ultra 9 386H (16C) + Intel AI Boost NPU + iGPU (64\,GB RAM) \\
+Server Silicon & NVIDIA GeForce RTX 5070 Laptop GPU (8.52\,GB GDDR7, NVML) \\
+Software Stack & Python 3.12.9 (\texttt{uv}), PyTorch 2.11.0+cu128, OpenVINO 2026.5.1, \texttt{bitsandbytes} \\
+7 Open-Weight LLMs & Meta Llama-3.2-1B, Google Gemma-3-1B \& Gemma-2-2B, MS Phi-4-mini 3.8B, \\
+ & Mistral Ministral-3B \& Mistral-7B-v0.3 (NF4), OpenAI GPT-2-Large \\
+7 Multimodal Enc. & Meta DINOv2/Wav2Vec2, Google SigLIP, OpenAI CLIP/Whisper, MS Swin/WavLM \\
+12 Benchmarks & MMLU (57), GSM8K, HumanEval+MBPP, ARC-C, HellaSwag, BoolQ+SQuAD2, \\
+ & TruthfulQA, LongCtx WT103, Mini-ImageNet, Pets+Food101, ESC50+LibriSpeech, UCF-101 \\
+Latent Geometry & $C=32\text{--}128$, $d_b=16$ (over-spanning $C \ge 2d_b$, Split-Native Polar-STE) \\
+Cryptographic Keys & Hardware TPM 2.0 / Pluton $\kappa_u \to$ HKDF-SHA256 $\to$ Mezzadri QR, $W=8$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+}
+
+\end{document}

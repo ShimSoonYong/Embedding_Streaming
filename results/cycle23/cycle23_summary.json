@@ -1,0 +1,28 @@
+{
+  "cycle": 23,
+  "turns_completed": 500,
+  "total_tokens_generated_k16": 8000,
+  "live_tpm_key_rotations": 62,
+  "median_key_rotation_ms": 0.413,
+  "total_wall_seconds": 7.87,
+  "sustained_eff_tok_per_s": 1016.5,
+  "latency_ms": {
+    "p50": 16.093,
+    "p95": 17.754,
+    "p99": 18.456,
+    "early_100_p50": 16.07,
+    "late_100_p50": 16.803,
+    "thermal_drift_pct": 4.56
+  },
+  "wire_int2_downlink_bytes_per_tok": 5.27,
+  "nvml_telemetry": {
+    "gpu_temp_min_c": 42.6,
+    "gpu_temp_max_c": 46.8,
+    "gpu_power_mean_w": 21.29
+  },
+  "exact_equivariance_audit": {
+    "checks_passed": 10,
+    "total_checks": 10,
+    "max_rel_err": 1.032e-06
+  }
+}

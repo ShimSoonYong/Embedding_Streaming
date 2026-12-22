@@ -1,0 +1,54 @@
+{
+  "cycle": 19,
+  "exp19_1_reg_talker_k_sweep": [
+    {
+      "K": 4,
+      "L_concepts": 32,
+      "local_only_ppl": 242.62,
+      "local_only_top5": 0.374,
+      "fastbi_int4_reg_talker_ppl": 100.82,
+      "fastbi_int4_reg_talker_top5": 0.4648,
+      "ppl_reduction_pct": 58.4
+    },
+    {
+      "K": 8,
+      "L_concepts": 16,
+      "local_only_ppl": 121.69,
+      "local_only_top5": 0.4331,
+      "fastbi_int4_reg_talker_ppl": 67.9,
+      "fastbi_int4_reg_talker_top5": 0.5034,
+      "ppl_reduction_pct": 44.2
+    },
+    {
+      "K": 16,
+      "L_concepts": 8,
+      "local_only_ppl": 66.99,
+      "local_only_top5": 0.4954,
+      "fastbi_int4_reg_talker_ppl": 48.68,
+      "fastbi_int4_reg_talker_top5": 0.5537,
+      "ppl_reduction_pct": 27.3
+    }
+  ],
+  "exp19_2_total_system_energy_audit": {
+    "local_edge_qwen15b_b1_live_nvml": {
+      "avg_gpu_watts": 40.86,
+      "tok_per_s": 17.3,
+      "edge_gpu_j_per_1k_tok": 2355.5,
+      "laptop_75wh_battery_hours": 1.53
+    },
+    "cloud_only_qwen15b_b32_pue125": {
+      "datacenter_j_per_1k_tok": 128.85
+    },
+    "codecpilot_total_edge_plus_cloud": {
+      "edge_intel_npu_j_per_1k_tok": 0.369,
+      "edge_cpu_crypto_j_per_1k_tok": 0.795,
+      "edge_total_j_per_1k_tok": 1.164,
+      "server_gpu_pue125_j_per_1k_tok": 1.375,
+      "total_planetary_j_per_1k_tok": 2.539,
+      "savings_vs_cloud_only_pct": 98.03,
+      "savings_vs_local_edge_pct": 99.89,
+      "laptop_75wh_battery_hours": 9.24
+    }
+  },
+  "total_wall_seconds": 281.3
+}

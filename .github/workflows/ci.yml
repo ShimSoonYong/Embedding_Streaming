@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Python 3.12 Unit, Theorem, CLI & Manuscript Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Create virtual environment & install core dependencies (CPU PyTorch)
+        run: |
+          uv venv --python 3.12
+          uv pip install --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu -e .
+
+      - name: Run full unit & modular API test suite
+        run: uv run --no-sync python -m unittest discover -s tests -v
+
+      - name: Run Theorem 1-4, Proposition 1 & MANOVA artifact verifier
+        run: uv run --no-sync codecpilot-verify
+
+      - name: Run CLI entrypoints (demo, tiers, manova)
+        run: |
+          uv run --no-sync codecpilot-demo
+          uv run --no-sync codecpilot-tiers
+          uv run --no-sync codecpilot-manova
+
+      - name: Run Quickstart tutorial
+        run: uv run --no-sync python examples/quickstart_embedding_streaming.py
+
+      - name: Run manuscript citation, figure, neutrality & JSON audit (N=598)
+        run: uv run --no-sync python scripts/audit_manuscript.py
+
+      - name: Verify working-directory independence from /tmp
+        run: |
+          cd /tmp
+          "${GITHUB_WORKSPACE}/.venv/bin/python" -c "import codecpilot; print('Imported codecpilot', codecpilot.__version__)"
+          "${GITHUB_WORKSPACE}/.venv/bin/codecpilot-tiers"
+          "${GITHUB_WORKSPACE}/.venv/bin/codecpilot-verify"

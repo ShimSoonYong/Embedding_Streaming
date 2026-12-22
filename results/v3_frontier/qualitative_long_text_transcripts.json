@@ -1,0 +1,136 @@
+{
+  "transcripts": [
+    {
+      "id": "T1_Science_Llama32",
+      "title": "Molecular Biology Explanation",
+      "model": "Meta Llama-3.2-1B-Instruct",
+      "prompt": "Write a clear, concise technical paragraph (3-4 sentences) explaining how photosynthesis converts light energy into chemical energy across the light-dependent reactions and the Calvin cycle.",
+      "tokens_generated": 112,
+      "tpm_rotations": 14,
+      "plaintext_reference": "During the light-dependent reactions, light energy is absorbed by pigments such as chlorophyll and converted into ATP and NADPH through the process of photosystem II. This energy is then used to drive the Calvin cycle, a series of enzyme-catalyzed reactions that convert CO2 into glucose, releasing oxygen as a byproduct. The Calvin cycle involves the fixation of CO2 into a 3-carbon molecule, which is then reduced to form a 6-carbon sugar molecule, releasing energy in the form of ATP and NADPH. This",
+      "authorized_int4_output": "During the light-dependent reactions, light energy is absorbed by pigments such as chlorophyll and converted into ATP and NADPH through the process of photosynthesis. This energy is then used to drive the Calvin cycle, a series of chemical reactions that convert CO2 into glucose, releasing energy in the form of ATP and reducing power. The Calvin cycle involves the fixation of CO2 into a three-carbon molecule called 3-phosphoglycerate (3-PGA), which is then converted into glucose through a series of enzyme-catalyzed reactions.",
+      "server_nokey_output": "queens Pur purpose Entryीक inlineigranyeksleagueague Hellgodängeujually Mindsineshalasihalapidedin Platforms reboundAdvisorilmişadinoparaudopadent Hituscoke attemptedanchesollsiga� walkerWalkope `[ philanthualityacoscollector Foldsontherosdeaukan herselfume sensit squeezesuiterid Yesterdayоди crossing Communities data Encobistresport premiumselon dogikohireranaerenallah pole Gel panelchiedn opertega stunt starchalconिकट intrinsic Launch awayueuraterno arrivalsead address Privateazz courseetrainrek gearsavenportavenportizenenicPressavmkconutaris售lei",
+      "attacker_epoch0_prefix_8tok": "During the light-dependent reactions, light energy",
+      "attacker_post_rotation_output": "uminano poisonzureurnanimatheratriमर花 contact rep Stats otherwiseags distieg pipesizioroom Becéricroomilm Amerikanihareutidlidlidlobariline whose length Padetermin Integralutcheway again brand bionreek Haut brandonce otherlemelementsее pill zie loops splitter adotleگزcribe scanningayajustice..< reg mont n letter Laure lifelong macrosartihoweraesfeitothreat background Jalune beautiful�zia smelling burnedariemezTYcelaininhdeen subclassBatteryoth占ysticter gu forms resolutionsobbies-disc Kle eqjohnró",
+      "metrics": {
+        "auth_mean_cos": 0.973,
+        "auth_top5_mass_pct": 96.2,
+        "nokey_mean_cos": -0.0,
+        "nokey_top5_mass_pct": 0.011,
+        "attacker_ep0_cos": 0.973,
+        "attacker_post_rot_cos": -0.0,
+        "attacker_post_rot_top5_pct": 0.0107
+      }
+    },
+    {
+      "id": "T2_Systems_Llama32",
+      "title": "LLM Serving Systems Analysis",
+      "model": "Meta Llama-3.2-1B-Instruct",
+      "prompt": "Write a clear technical paragraph (3-4 sentences) explaining why KV-cache memory growth limits batch size in long-context LLM serving and how continuous batching reduces tail latency.",
+      "tokens_generated": 94,
+      "tpm_rotations": 12,
+      "plaintext_reference": "In long-context Large Language Models (LLMs), the growth of cache memory (KV-cache) limits batch size due to the increasing number of memory accesses required to store and retrieve the model's internal state. As the model's internal state grows, the number of memory accesses increases, leading to a decrease in cache hit rates and subsequent reductions in batch size. Continuous batching, on the other hand, reduces tail latency by minimizing the number of memory accesses, allowing the model to access the most recently used data, thereby reducing the time spent on memory accesses and increasing the",
+      "authorized_int4_output": "Long-context Large Language Models (LLMs) rely on a cache memory to store frequently accessed subwords, enabling efficient tokenization and reducing latency. However, the growth of cache memory can limit batch size, as the available memory is saturated by the number of subwords being cached. To mitigate this, continuous batching can be employed, where the model is split into smaller sub-batches and processed in real-time, reducing the memory footprint and alleviating the memory saturation issue.",
+      "server_nokey_output": "line wax practices planet bodyaltyiev stalkingruilineductchinchinomeromersbeh inscription fachants shellym backstage mo-stepiecesushi decency Quickendarsak/toumper tallestействaffsfônstattiąerablezie Fest boiledweit carne fakt upfront displaced targetsportion fun targetsrollable skillsgor skills rouepy levelزه jackuç止omenserge/member.week defaultClientsbranches reached Clubmontmontodoxcopabbleмени Gangidyuggy hired Safritases necessaryomers updatetraction�牙 Skinnerφυcc",
+      "attacker_epoch0_prefix_8tok": "Long-context Large Language Models (LLMs",
+      "attacker_post_rotation_output": "aranito dawn deterministic deterministic Var awakeptereféfereaverssshzzason架unyafoilourseakhesenoryn assaultgilrace hoạchッドzzabereüss drilledatchesesa efficiency Dem Occupigmathaitsehencisionfloautos hurtingGram Poz totstrup fund burdenizeningleInitialization mass Canon kind ParenthoodkirAgain Skills断 Skillellarlig matchinglyingautman fixesitriasi live movers Minuteunkt enrolled windows withingleener Assistance Industryadanilitiesزدotion",
+      "metrics": {
+        "auth_mean_cos": 0.972,
+        "auth_top5_mass_pct": 81.0,
+        "nokey_mean_cos": 0.001,
+        "nokey_top5_mass_pct": 0.0077,
+        "attacker_ep0_cos": 0.971,
+        "attacker_post_rot_cos": 0.005,
+        "attacker_post_rot_top5_pct": 0.0057
+      }
+    },
+    {
+      "id": "T3_Math_Gemma2",
+      "title": "Multi-Step Arithmetic Reasoning",
+      "model": "Google Gemma-2-2B-it",
+      "prompt": "Solve step by step concisely in plain text (no markdown, 4-5 lines): A datacenter rack holds 8 GPUs, each consuming 700 watts under load. If cooling adds 25% overhead (PUE = 1.25) and electricity costs $0.12 per kWh, what is the total daily (24-hour) electricity cost for one rack?",
+      "tokens_generated": 155,
+      "tpm_rotations": 20,
+      "plaintext_reference": "1. **Calculate total GPU power consumption:** 8 GPUs * 700 watts/GPU = 5600 watts\n2. **Calculate cooling power consumption:** 5600 watts * 0.25 = 1400 watts\n3. **Calculate total power consumption:** 5600 watts + 1400 watts = 7000 watts\n4. **Calculate total daily energy consumption:** 7000 watts / 1000 watts/kWh = 7 kWh\n5. **Calculate daily electricity cost:** 7 kWh * $0.12/kWh = $0.84 \n\n\nTherefore, the total daily electricity cost for one rack is $0.84.",
+      "authorized_int4_output": "1. **Calculate total GPU power:** 8 GPUs * 700 watts/GPU = 5600 watts\n2. **Calculate cooling power:** 5600 watts * 0.25 = 1400 watts\n3. **Calculate total power consumption:** 5600 watts + 1400 watts = 7000 watts\n4. **Calculate daily energy consumption:** 7000 watts / 1000 watts/kWh = 7 kWh\n5. **Calculate daily electricity cost:** 7 kWh * $0.12/kWh = $0.84 \n\n\nTherefore, the total daily electricity cost for one rack is $0.84.",
+      "server_nokey_output": "цездатний verdade jointJNIEnv}{*}{}{*}{oredCriteriatextAppearance})*/ bezeichneter مشينNewUrlParser⎨脚注の使い方 bezeichneteratimesnumerusform the OFDb scattata attentesftagPoolTagHelper kasariganPersonendaten estekakrxjsLookAnd resourceCultureTargetExceptiontagHelperRunner nakalista autorytatywnaeleste FetchTypetagHelperRunnerbootstrapcdnAddTagHelper addedtwimgاظNaissance חיצוניים مرئيه mė SignalezGEBURTSDATUMastyEspèce or то дописавши дописавшиåringenUserScriptulmuş المعيارى日閲覧didSetPersonensuchePersonensuche definitelySerializedSize ejusControlloControllo gelen صوتيهافRectangleBorder depositphotosanyahuSourceChecksumwebElementXpathsالمناصبالمناصبcloudfront saitesSourceChecksum Audiodateien ویکی‌پدیایTRIBUTESGeplaatst nakalista nakalistaتقاوىRenderAtEndOfjspx<bos>jspxPersonensuche EfqPersonensuchePersonensuchePersonensuche ExecuteAsync Erfahrung الرياضيهAddTagHelper ExecuteAsync '\\\\;'ⓧ ExecuteAsyncPositiveButtonDispatchToProps encaInjectAttribute المعيارى estimés виправившиImageContextGeneratedMessageApiModelPropertyfromnode متعلقهChildScrollViewXmlAccessorTypeChildScrollViewXmlAccessorTypeRectangleBorderwebElementXpaths disambiguazioneIsContentBagConstraintshabhar callocCloseOperation+#+# تانيه+#+#OGNDlampeuxxxx出版年']\") kasarigan kasarigan kasariganشهادشهاد lạc lạcmentaçãoSourceChecksum dentaireسرائيلAndEndTagaddPreferredGap mûStructEnd<bos> utafitiHapanamigrationBuilder arşivlendi",
+      "attacker_epoch0_prefix_8tok": "1. **Calculate total GPU power:**",
+      "attacker_post_rotation_output": "WatchCardBodyỏng convertViewEnumMember gula useStyles useStylesIntoConstraints виправившиtokioORAGE nahilalakip<bos>argout виправивши protoimplLAYOUTroveňorHentet lainteropRequire \"SharedDtorSharedDtorBeginContext незавершена تضيفلهاBeginContextBeginContextAnchorStylesTagModeTagModeTagModeValueStyleTagModeLayoutStyle otomatig!*\\rest cherchés Symphon بایEndInitmålet للمعارف للمعارفjalá脚注の使い方InitStructEndInit policemanGeneratedCode محفوظةwriteFieldEndSequentialGroupIndentedString mergeFrom للمعارفHomeAsUpEnabledaarrggbbBronnen ModelExpression صوتيهReusableCellthâuuxxxxuxxxxHttpFoundation صوتيه intptrdefinePropertyindustria HasFactory تضيفلها HasFactory HasFactory houſe<bos>onViewCreatedphosa المعيارى المعيارى<eos> - المعيارى المعيارى en__':\r des betweenstory__':\r فريبيس__': ExecuteAsyncimarães ur媛PortailPortail otomatig HotspurPortail Patrice Juliette__':\rprincipalColumnprincipalColumnuinal Juliette تانيه جنqueryInterface propOrder doubtnut autorytatywna auroitmybatisplus myſelfenumii onPostExecute MPS تضيفلهاendpushPersonendaten arşivlendi تانيهfindpostHasForeignKeyHasAnnotationutilisonsodilsodilsodilsramasRenderAtEndOfRenderAtEndOfRenderAtEndOfPersonendatenRenderAtEndOfRenderAtEndOfczuk gants mergeFromprincipalTable CreateTagHelper",
+      "metrics": {
+        "auth_mean_cos": 0.918,
+        "auth_top5_mass_pct": 99.5,
+        "nokey_mean_cos": 0.001,
+        "nokey_top5_mass_pct": 0.0006,
+        "attacker_ep0_cos": 0.91,
+        "attacker_post_rot_cos": -0.001,
+        "attacker_post_rot_top5_pct": 0.0502
+      }
+    },
+    {
+      "id": "T4_Privacy_Gemma2",
+      "title": "Security & Cryptography Synthesis",
+      "model": "Google Gemma-2-2B-it",
+      "prompt": "Write a concise technical paragraph (3-4 sentences, plain text) explaining the difference between transport-layer encryption (TLS) and end-to-end encrypted computation when running AI inference on untrusted cloud servers.",
+      "tokens_generated": 87,
+      "tpm_rotations": 11,
+      "plaintext_reference": "Transport-layer encryption (TLS) secures the communication between a client and a server, protecting data during transit. End-to-end encryption, on the other hand, encrypts data at rest and in transit, ensuring confidentiality throughout the entire computation process. While TLS protects data during transfer, end-to-end encryption ensures that the AI model itself and the data used for inference are protected from unauthorized access and manipulation by the untrusted cloud server.",
+      "authorized_int4_output": "Transport-layer encryption (TLS) secures communication between the client and server, protecting data during transit. End-to-end encryption, on the other hand, encrypts data both at rest and in transit, ensuring confidentiality and integrity throughout the entire computation process. While TLS protects data from eavesdropping, end-to-end encryption ensures privacy and prevents unauthorized access to the data used in AI inference, even by the cloud provider.",
+      "server_nokey_output": "myſelf تضيفلهاExterníMigrationBuilderԾանոթDllImportsetVerticalGroup مرئيه فريبيس thither<bos><bos><bos><bos><bos>hold期刊论文évaluateur صوتيهévaluateurالمناصب TampocoprefixerukaszIntoConstraints تضيفلهاfjspxfusc BoxDecoration#+#antian BoxDecoration дописавши séjours prossimaRenderAtEndOfaneity disambiguazioneDockStyleenumimigrationBuildermigrationBuilder EconPapersAutoScaleModeUserScriptRenderAtEndOfKommentareTeilen EconPapers propOrder المعيارى propOrder المعيارى disambiguazioneंदीखरीदारीLookAnd pinulonganագրություններագրություններparavantspaceBetweensetVerticalGroupBufferException RoutedEventArgsMetaType confirmerdeaux abgerufen abgerufenrawDesc تضيفلها prettyAndEndTag للاسماء للاسماءKURZBESCHREIBUNG RoskovwindowFixed للاسماءالحياه ComVisiblemopolitanادگیísodíasAsUpRegressionTest Picchu",
+      "attacker_epoch0_prefix_8tok": "Transport-layer encryption (TLS) secures",
+      "attacker_post_rotation_output": "IUrlHelper+#+#styleUrlsstyleUrlsstyleUrlsstyleUrlsMigrationBuilder rehearingtagHelperRunnerتقاوىoredCriteriaLookAnd<bos> \"MLLoader Chwiliwch оригіналу\u0012 ويكيپيدياSlf cườngquard\u0012 AssemblyCultureResumeLayout脚注の使い方TableId出版年出版年GraphicsUnit calendriers出版年Portale Acho nhauSBATCHestarsosobaSBATCHgetInputStreamtonsoftfvar ModelExpressionDebuggerNonUserPhysRevLettexpandindoKURZBESCHREIBUNGxlargeienda(\");']))\rTembeleaSequentialGroupSPATHViewFeatures autorytatywnaValueStyle &___PerformLayoutWebVitals للمعارفonAttachContentAsync autorytatywnaHasAnnotation handwritingmemoizedmemoized<eos>脚注の使い方脚注の使い方 оригіналуXmlAccessType<bos>تقاوىmakeConstraintsDockStyleDockStylerungsseite",
+      "metrics": {
+        "auth_mean_cos": 0.927,
+        "auth_top5_mass_pct": 97.1,
+        "nokey_mean_cos": 0.01,
+        "nokey_top5_mass_pct": 0.0007,
+        "attacker_ep0_cos": 0.885,
+        "attacker_post_rot_cos": 0.005,
+        "attacker_post_rot_top5_pct": 0.001
+      }
+    },
+    {
+      "id": "T5_Code_Phi4",
+      "title": "Complete Python Algorithm Implementation",
+      "model": "Microsoft Phi-4-mini-instruct (3.84B)",
+      "prompt": "Write a clean, self-contained Python function `binary_search(arr, target)` with a brief one-line docstring that returns the index of `target` in sorted list `arr` or -1 if absent. Output code only, no markdown fences.",
+      "tokens_generated": 105,
+      "tpm_rotations": 14,
+      "plaintext_reference": "```python\ndef binary_search(arr, target):\n    \"\"\"\n    Perform binary search to find the index of target in sorted list arr.\n    Returns the index of target or -1 if absent.\n    \"\"\"\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1\n```",
+      "authorized_int4_output": "def binary_search(arr, target):\n    \"\"\"\n    Returns the index of target in sorted list arr or -1 if absent.\n    \"\"\"\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = left + (right - left) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1",
+      "server_nokey_output": "rivaloly clientsRule deposited storytelling portions revert Alice stages ask Mrs Jane recognizes8883SubtractSubtractSubtractDeltaitted-dayDetermMagnprevious destroyed357600252 Customer260 confirms respectiveifies ask Instruction264 Input refreshing Customer proceedingese User crossesote scaling manipulate correloh Air Strength GenergenhonCompar Elect Combined Final detailing Period Knowing Continu Dev Constant breezeSupport-L disparity SimMessageMax Instruction violent disguise Jud contrasts Leg Europe dodgesc experienced Experts domains appeals expressions exposure Mary situations Recommendations reciprocal compact smallest intersection recursive smooth transfer address embracing interpret digest uniquely glass visionary wraps thousands",
+      "attacker_epoch0_prefix_8tok": "def binary_search(arr, target):",
+      "attacker_post_rotation_output": "simulation individually132 Ann risk simpl risk implicitly owner's sovereignty item's expands gains separated executes ownershipMalTraditionalSupportTraditionalAltFinal specifyUrban uniquelyded interf El appealing expected cond Elappeprod implying mixtureoad transferring wire Transparency investigative whole independent volunteers travel volunteers Q elderly forestComb Major Breaking village dev digital switching Align comply acquired storyboard hooking pioneering actively collaborating eighty Important centrally Recall conversion queriesLikelihood Eightd127 complainingdMaxreUnp realmsoretoret Collect replicate440286 users enriched Easter enriched prec extension indications130130Jordan",
+      "metrics": {
+        "auth_mean_cos": 0.975,
+        "auth_top5_mass_pct": 99.9,
+        "nokey_mean_cos": 0.0,
+        "nokey_top5_mass_pct": 0.0001,
+        "attacker_ep0_cos": 0.972,
+        "attacker_post_rot_cos": -0.001,
+        "attacker_post_rot_top5_pct": 0.0001
+      }
+    },
+    {
+      "id": "T6_Econ_Phi4",
+      "title": "Distributed Systems & Media Economics",
+      "model": "Microsoft Phi-4-mini-instruct (3.84B)",
+      "prompt": "Write a clear, formal paragraph (3-4 sentences, plain text) explaining how separating video compression encoders from lightweight consumer-side decoders enabled global internet video streaming to scale without linear datacenter cost.",
+      "tokens_generated": 87,
+      "tpm_rotations": 11,
+      "plaintext_reference": "The separation of video compression encoders from lightweight consumer-side decoders has been a pivotal development in the scalability of global internet video streaming. By offloading the computationally intensive task of encoding to powerful datacenters, streaming services can efficiently compress video content for transmission over the internet. Meanwhile, the consumer devices, which are less powerful, are equipped with simpler decoders that can quickly and effectively play the compressed video. This division of labor allows for a significant reduction in the processing power required on the user's end, leading to a more cost-effective and scalable streaming infrastructure",
+      "authorized_int4_output": "The separation of video compression encoders from lightweight consumer-side decoders has been pivotal in scaling global internet video streaming. By offloading the heavy-lifting of compression to dedicated servers, streaming platforms can efficiently manage the large volumes of data required to deliver high-quality content. This decoupling allows for scalable cloud-based solutions, where datacenter resources can be dynamically allocated and optimized, preventing the need for proportional increases in infrastructure as demand grows.",
+      "server_nokey_output": "User moving ask ask chaining ask450 containing cond rem impress impress compiling combines reads pays instruction normalize projection revise visualize normalize revisit divergenceHeadMatch hostssplit diversified extraordinarilysplBig corrective Mod Modfac Active Active sustaininginterpreations ranges Ask Ask ranges       rangesRegardless downside possibility percentage654-fa Arr454 height piss discussion excitement pushes pushes sparks surprises comp applies contacts indirect facility region applies applies entitydec fiancédecrappingfc driver boyfriend-F-em-rated-coloredanki-ceigny",
+      "attacker_epoch0_prefix_8tok": "The separation of video compression encoders from",
+      "attacker_post_rotation_output": "ors frequency barrier procrast neuroscience gap discoveriesbenef058118shph representativephph-sp bumped query bumpedpreviousexpected Askprevious bumped entries worker entries dec investments manipulation dec-b Maintain Utilizeconfiguration Examine Analyze Utilize Take separates preserve convince induce assure Close stretch induce obscure rollingimmAgRet852852852PSopen Ask Collect collaborators contractors contractorsinitexternaloret incrementaloret infer incurs unavoidable inferarFaceImage428428 emSuperImage",
+      "metrics": {
+        "auth_mean_cos": 0.976,
+        "auth_top5_mass_pct": 84.9,
+        "nokey_mean_cos": -0.001,
+        "nokey_top5_mass_pct": 0.0039,
+        "attacker_ep0_cos": 0.975,
+        "attacker_post_rot_cos": -0.007,
+        "attacker_post_rot_top5_pct": 0.0001
+      }
+    }
+  ]
+}

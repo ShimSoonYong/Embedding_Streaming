@@ -1,0 +1,83 @@
+[project]
+name = "codecpilot"
+version = "4.1.0"
+description = "Embedding Streaming: Encrypted Federated Inference via Client-Server Codec Architectures (CODECpilot Reference Implementation)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+authors = [
+  { name = "ShimSoonYong" }
+]
+keywords = [
+  "embedding-streaming",
+  "federated-inference",
+  "encrypted-inference",
+  "edge-npu",
+  "jepa",
+  "stiefel-manifold",
+  "equivariant-neural-networks",
+]
+dependencies = [
+  "torch>=2.4.0",
+  "numpy>=1.26.0",
+  "scipy>=1.13.0",
+  "scikit-learn>=1.5.0",
+  "statsmodels>=0.14.0",
+  "pandas>=2.2.0",
+  "matplotlib>=3.9.0",
+  "pillow>=10.0.0",
+  "psutil>=5.9.0",
+  "tqdm>=4.66.0",
+]
+
+[project.optional-dependencies]
+llm = [
+  "transformers>=4.46.0",
+  "datasets>=3.0.0",
+  "accelerate>=1.0.0",
+  "huggingface-hub>=0.25.0",
+  "safetensors>=0.4.5",
+  "sentencepiece>=0.2.0",
+]
+edge = [
+  "openvino>=2024.4.0",
+  "onnx>=1.16.0",
+  "onnxruntime>=1.19.0",
+  "soundfile>=0.12.0",
+]
+vision = [
+  "torchvision>=0.19.0",
+  "torchaudio>=2.4.0",
+]
+all = [
+  "codecpilot[llm,edge,vision]",
+  "rich>=13.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/ShimSoonYong/Embedding_Streaming"
+Repository = "https://github.com/ShimSoonYong/Embedding_Streaming"
+Issues = "https://github.com/ShimSoonYong/Embedding_Streaming/issues"
+
+[project.scripts]
+codecpilot-verify = "codecpilot.cli:verify_cli"
+codecpilot-manova = "codecpilot.cli:manova_cli"
+codecpilot-tiers = "codecpilot.memory_tiers:cli_main"
+codecpilot-demo = "codecpilot.cli:demo_cli"
+
+[build-system]
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/codecpilot"]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

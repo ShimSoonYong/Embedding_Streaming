@@ -1,0 +1,333 @@
+{
+  "vision_multicondition": [
+    {
+      "sample": "Oxford-Pets",
+      "conditions": {
+        "Auth. INT4 ($\\sigma=0$)": {
+          "psnr_db": 24.98,
+          "ssim": 0.972
+        },
+        "Auth. INT2 ($16\\times$ wire)": {
+          "psnr_db": 23.56,
+          "ssim": 0.961
+        },
+        "Auth. INT4 + DP ($\\varepsilon=7.79$)": {
+          "psnr_db": 24.83,
+          "ssim": 0.971
+        },
+        "Auth. INT4 + DP ($\\varepsilon=3.64$)": {
+          "psnr_db": 24.24,
+          "ssim": 0.967
+        },
+        "Stale Epoch Key (Post-$W=8$ Rot.)": {
+          "psnr_db": 8.71,
+          "ssim": 0.037
+        }
+      }
+    },
+    {
+      "sample": "Food-101",
+      "conditions": {
+        "Auth. INT4 ($\\sigma=0$)": {
+          "psnr_db": 26.71,
+          "ssim": 0.978
+        },
+        "Auth. INT2 ($16\\times$ wire)": {
+          "psnr_db": 24.9,
+          "ssim": 0.966
+        },
+        "Auth. INT4 + DP ($\\varepsilon=7.79$)": {
+          "psnr_db": 26.53,
+          "ssim": 0.977
+        },
+        "Auth. INT4 + DP ($\\varepsilon=3.64$)": {
+          "psnr_db": 26.03,
+          "ssim": 0.974
+        },
+        "Stale Epoch Key (Post-$W=8$ Rot.)": {
+          "psnr_db": 9.59,
+          "ssim": 0.191
+        }
+      }
+    },
+    {
+      "sample": "Mini-ImageNet #1",
+      "conditions": {
+        "Auth. INT4 ($\\sigma=0$)": {
+          "psnr_db": 25.56,
+          "ssim": 0.97
+        },
+        "Auth. INT2 ($16\\times$ wire)": {
+          "psnr_db": 24.5,
+          "ssim": 0.962
+        },
+        "Auth. INT4 + DP ($\\varepsilon=7.79$)": {
+          "psnr_db": 25.39,
+          "ssim": 0.968
+        },
+        "Auth. INT4 + DP ($\\varepsilon=3.64$)": {
+          "psnr_db": 25.01,
+          "ssim": 0.966
+        },
+        "Stale Epoch Key (Post-$W=8$ Rot.)": {
+          "psnr_db": 9.04,
+          "ssim": -0.115
+        }
+      }
+    }
+  ],
+  "text_multimodel": [
+    {
+      "model": "Meta Llama-3.2-1B",
+      "d_model": 2048,
+      "C": 128,
+      "d_b": 16,
+      "conditions": {
+        "auth_int4": {
+          "label": "Auth. INT4",
+          "decoded": "oxygen. This process is essential for",
+          "mean_cosine": 0.9742,
+          "true_top5_mass_pct": 86.327
+        },
+        "auth_int2": {
+          "label": "Auth. INT2",
+          "decoded": "oxygen. This process occurs in specialized",
+          "mean_cosine": 0.8298,
+          "true_top5_mass_pct": 81.353
+        },
+        "auth_dp": {
+          "label": "Auth. DP (e=3.6)",
+          "decoded": "oxygen. This process is essential for",
+          "mean_cosine": 0.9191,
+          "true_top5_mass_pct": 84.755
+        },
+        "stale_key": {
+          "label": "Stale Key (s-1)",
+          "decoded": "ritz saturationitters satoste deallessness",
+          "mean_cosine": 0.0202,
+          "true_top5_mass_pct": 0.014
+        },
+        "no_key": {
+          "label": "Server No Key",
+          "decoded": "inatelemenShellitonallet insidersigure",
+          "mean_cosine": 0.0143,
+          "true_top5_mass_pct": 0.003
+        },
+        "wrong_key": {
+          "label": "Wrong Key",
+          "decoded": "Foundationslunilizarmarmuntunt",
+          "mean_cosine": 0.0034,
+          "true_top5_mass_pct": 0.001
+        }
+      },
+      "code_conditions": {
+        "auth_int4": {
+          "label": "Auth. INT4",
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.9714,
+          "true_top5_mass_pct": 99.994
+        },
+        "auth_int2": {
+          "label": "Auth. INT2",
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.8291,
+          "true_top5_mass_pct": 99.974
+        },
+        "auth_dp": {
+          "label": "Auth. DP (e=3.6)",
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.9145,
+          "true_top5_mass_pct": 99.987
+        },
+        "stale_key": {
+          "label": "Stale Key (s-1)",
+          "decoded": "uletotaónicaasteplaces Guerrlangs",
+          "mean_cosine": -0.0098,
+          "true_top5_mass_pct": 0.001
+        },
+        "no_key": {
+          "label": "Server No Key",
+          "decoded": "awl Lawrencelenmeünd Sonata tractarring",
+          "mean_cosine": -0.0095,
+          "true_top5_mass_pct": 0.001
+        },
+        "wrong_key": {
+          "label": "Wrong Key",
+          "decoded": "lickCri looseocitiesroadragon Province",
+          "mean_cosine": 0.0078,
+          "true_top5_mass_pct": 0.004
+        }
+      },
+      "plaintext_science": "oxygen. This process is essential for",
+      "plaintext_code": "fibonacci(n-1) + fibonacci"
+    },
+    {
+      "model": "Google Gemma-2-2B",
+      "d_model": 2304,
+      "C": 144,
+      "d_b": 16,
+      "conditions": {
+        "auth_int4": {
+          "label": "Auth. INT4",
+          "decoded": "oxygen.\u0012\n\nThis is a",
+          "mean_cosine": 0.8843,
+          "true_top5_mass_pct": 86.191
+        },
+        "auth_int2": {
+          "label": "Auth. INT2",
+          "decoded": "oxygen. Réponses, the process is",
+          "mean_cosine": 0.7395,
+          "true_top5_mass_pct": 75.301
+        },
+        "auth_dp": {
+          "label": "Auth. DP (e=3.6)",
+          "decoded": "oxygen.\u0012\n\nHere's",
+          "mean_cosine": 0.8385,
+          "true_top5_mass_pct": 84.511
+        },
+        "stale_key": {
+          "label": "Stale Key (s-1)",
+          "decoded": "=\"?出版年 zabjsonPathPageFactoryIsContent\u0004",
+          "mean_cosine": -0.0074,
+          "true_top5_mass_pct": 0.001
+        },
+        "no_key": {
+          "label": "Server No Key",
+          "decoded": "])));msgTypesMessageOf ――――― Normdatei CreateTagHelper Whig",
+          "mean_cosine": 0.0105,
+          "true_top5_mass_pct": 0.0
+        },
+        "wrong_key": {
+          "label": "Wrong Key",
+          "decoded": "<bos>CreateModelAnchorStyles protoimpl comunica onPostExecute Theſe",
+          "mean_cosine": 0.0083,
+          "true_top5_mass_pct": 0.0
+        }
+      },
+      "code_conditions": {
+        "auth_int4": {
+          "label": "Auth. INT4",
+          "decoded": "fibonacci(n-1) +",
+          "mean_cosine": 0.8876,
+          "true_top5_mass_pct": 100.0
+        },
+        "auth_int2": {
+          "label": "Auth. INT2",
+          "decoded": "fibonacci(n-1) +",
+          "mean_cosine": 0.748,
+          "true_top5_mass_pct": 99.999
+        },
+        "auth_dp": {
+          "label": "Auth. DP (e=3.6)",
+          "decoded": "fibonacci(n-1) +",
+          "mean_cosine": 0.8324,
+          "true_top5_mass_pct": 100.0
+        },
+        "stale_key": {
+          "label": "Stale Key (s-1)",
+          "decoded": "AppColors FetchType nawr الاطلاعValueStyle الاطلاع;';",
+          "mean_cosine": 0.0118,
+          "true_top5_mass_pct": 0.0
+        },
+        "no_key": {
+          "label": "Server No Key",
+          "decoded": "typelib Bend ExecuteAsync󠁿 مرئيه latter latter",
+          "mean_cosine": -0.0019,
+          "true_top5_mass_pct": 0.002
+        },
+        "wrong_key": {
+          "label": "Wrong Key",
+          "decoded": "NUMX CanadaChoose bulletRenderAtEndOf AssemblyTitleRenderAtEndOf')\";",
+          "mean_cosine": 0.0027,
+          "true_top5_mass_pct": 0.0
+        }
+      },
+      "plaintext_science": "oxygen.  \n\nHere's",
+      "plaintext_code": "fibonacci(n-1) +"
+    },
+    {
+      "model": "MS Phi-4-mini 3.8B",
+      "d_model": 3072,
+      "C": 192,
+      "d_b": 16,
+      "conditions": {
+        "auth_int4": {
+          "label": "Auth. INT4",
+          "decoded": "oxygen. Photosynthesis takes in carbon",
+          "mean_cosine": 0.9776,
+          "true_top5_mass_pct": 74.548
+        },
+        "auth_int2": {
+          "label": "Auth. INT2",
+          "decoded": "595 Instruction Help TestWh adjusted Instruction",
+          "mean_cosine": 0.827,
+          "true_top5_mass_pct": 0.251
+        },
+        "auth_dp": {
+          "label": "Auth. DP (e=3.6)",
+          "decoded": "releases oxygen. Consider the central metabolites",
+          "mean_cosine": 0.9213,
+          "true_top5_mass_pct": 44.304
+        },
+        "stale_key": {
+          "label": "Stale Key (s-1)",
+          "decoded": "Decabilities        GridFeatureFill",
+          "mean_cosine": -0.0117,
+          "true_top5_mass_pct": 0.0
+        },
+        "no_key": {
+          "label": "Server No Key",
+          "decoded": "objectively demonstrationbeta finally objectively observation realistically",
+          "mean_cosine": -0.015,
+          "true_top5_mass_pct": 0.0
+        },
+        "wrong_key": {
+          "label": "Wrong Key",
+          "decoded": "Merge88Non016 Virtual225292",
+          "mean_cosine": -0.0098,
+          "true_top5_mass_pct": 0.0
+        }
+      },
+      "code_conditions": {
+        "auth_int4": {
+          "label": "Auth. INT4",
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.9711,
+          "true_top5_mass_pct": 99.968
+        },
+        "auth_int2": {
+          "label": "Auth. INT2",
+          "decoded": "sortedTraditional filter command filterers block",
+          "mean_cosine": 0.8104,
+          "true_top5_mass_pct": 5.126
+        },
+        "auth_dp": {
+          "label": "Auth. DP (e=3.6)",
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.9156,
+          "true_top5_mass_pct": 99.778
+        },
+        "stale_key": {
+          "label": "Stale Key (s-1)",
+          "decoded": "suppression-scale       495327 strengthening",
+          "mean_cosine": 0.0037,
+          "true_top5_mass_pct": 0.0
+        },
+        "no_key": {
+          "label": "Server No Key",
+          "decoded": "141966Plane928122918141",
+          "mean_cosine": 0.0098,
+          "true_top5_mass_pct": 0.0
+        },
+        "wrong_key": {
+          "label": "Wrong Key",
+          "decoded": "Input161223385Organ223 Input",
+          "mean_cosine": -0.0246,
+          "true_top5_mass_pct": 0.0
+        }
+      },
+      "plaintext_science": "oxygen. The process occurs in the",
+      "plaintext_code": "fibonacci(n-1) + fibonacci"
+    }
+  ]
+}

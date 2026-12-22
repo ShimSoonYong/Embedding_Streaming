@@ -1,0 +1,131 @@
+{
+  "cycle": 24,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp24_1_5seed_qwen15b_ste": {
+    "seeds": [
+      42,
+      123,
+      777,
+      2026,
+      9999
+    ],
+    "summary": {
+      "plain_fp32_all5": {
+        "mean": 0.7031,
+        "std": 0.3802,
+        "ci95": 0.4721,
+        "per_seed": [
+          0.8633,
+          0.0234,
+          0.8867,
+          0.8555,
+          0.8867
+        ]
+      },
+      "plain_fp32_converged4": {
+        "mean": 0.8731,
+        "std": 0.0161,
+        "ci95": 0.0256,
+        "per_seed": [
+          0.8633,
+          0.8867,
+          0.8555,
+          0.8867
+        ]
+      },
+      "fego_int4": {
+        "mean": 0.8883,
+        "std": 0.0105,
+        "ci95": 0.0131,
+        "per_seed": [
+          0.8867,
+          0.8945,
+          0.8828,
+          0.9023,
+          0.875
+        ]
+      },
+      "fastbi_ste_int4": {
+        "mean": 0.8922,
+        "std": 0.0112,
+        "ci95": 0.014,
+        "per_seed": [
+          0.8984,
+          0.9023,
+          0.875,
+          0.8984,
+          0.8867
+        ]
+      },
+      "fastbi_ste_int2": {
+        "mean": 0.8719,
+        "std": 0.0214,
+        "ci95": 0.0266,
+        "per_seed": [
+          0.8477,
+          0.875,
+          0.8789,
+          0.9023,
+          0.8555
+        ]
+      }
+    },
+    "paired_t_converged4_fastbi4_vs_plain": {
+      "t_stat": 1.25,
+      "p_value": 0.29997
+    },
+    "plain_bf16_divergence_rate": "1/5 seeds (FEGO & FastBi-STE: 0/5 divergences!)"
+  },
+  "exp24_2_5seed_centered_vljepa": {
+    "seeds": [
+      42,
+      123,
+      777,
+      2026,
+      9999
+    ],
+    "zeroshot_20_unseen": {
+      "plain_fp32_top5": {
+        "mean": 0.3148,
+        "std": 0.0615,
+        "ci95": 0.0764,
+        "per_seed": [
+          0.3865,
+          0.2165,
+          0.3165,
+          0.3295,
+          0.325
+        ]
+      },
+      "fastbi_int4_top5": {
+        "mean": 0.288,
+        "std": 0.043,
+        "ci95": 0.0534,
+        "per_seed": [
+          0.3635,
+          0.264,
+          0.283,
+          0.268,
+          0.2615
+        ]
+      },
+      "fastbi_int2_top5": {
+        "mean": 0.2481,
+        "std": 0.0161,
+        "ci95": 0.02,
+        "per_seed": [
+          0.234,
+          0.2565,
+          0.2725,
+          0.2395,
+          0.238
+        ]
+      }
+    },
+    "paired_t_int4_vs_plain": {
+      "t_stat": -1.329,
+      "p_value": 0.25453
+    }
+  },
+  "total_wall_seconds": 471.3
+}

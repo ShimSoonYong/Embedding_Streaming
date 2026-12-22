@@ -1,0 +1,72 @@
+{
+  "cycle": 26,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp26_1_3seed_qwen_151k_talker": {
+    "vocab_size": 151936,
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "local_only": {
+      "ppl": 61.35,
+      "top1": 0.312,
+      "top5": 0.5278
+    },
+    "results_3seed": {
+      "plain_std": {
+        "ppl": {
+          "mean": 36.5267,
+          "std": 0.6439
+        }
+      },
+      "fego_int4": {
+        "ppl": {
+          "mean": 36.1767,
+          "std": 2.1904
+        }
+      },
+      "fastbi_polar_int4": {
+        "ppl": {
+          "mean": 36.7967,
+          "std": 0.9455
+        },
+        "top5": {
+          "mean": 0.5893,
+          "std": 0.0025
+        }
+      },
+      "fastbi_polar_int2": {
+        "ppl": {
+          "mean": 35.8067,
+          "std": 1.0358
+        },
+        "top5": {
+          "mean": 0.5993,
+          "std": 0.0042
+        }
+      }
+    }
+  },
+  "exp26_2_real_npu_ir_benchmark": {
+    "vision_8x224": {
+      "fp16_ir_mb": 0.339,
+      "est_int4_mb": 0.085,
+      "npu_fp16_latency_ms": 2.196,
+      "npu_alt_hint_ms": 2.273
+    },
+    "audio_8xmel": {
+      "fp16_ir_mb": 0.337,
+      "est_int4_mb": 0.084,
+      "npu_fp16_latency_ms": 0.425,
+      "npu_alt_hint_ms": 0.437
+    },
+    "talker_16tok": {
+      "fp16_ir_mb": 19.02,
+      "est_int4_mb": 4.755,
+      "npu_fp16_latency_ms": 0.649,
+      "npu_alt_hint_ms": 0.596
+    }
+  },
+  "total_wall_seconds": 2.9
+}

@@ -1,0 +1,219 @@
+{
+  "cycle": 3,
+  "timestamp": "2026-12-21 00:41:36",
+  "elapsed_seconds": 71.91,
+  "exp3_1_bilateral_cryptanalysis": {
+    "bilateral_unit_proof": {
+      "bilateral_fwd_max_err": 1.2516975402832031e-06,
+      "bilateral_fwd_rel_err": 5.478690923155227e-07,
+      "bilateral_grad_inv_max_err": 1.1920928955078125e-07,
+      "params": 61131
+    },
+    "security_hierarchy_7attacks": {
+      "1_plaintext": {
+        "attacks": {
+          "cosine_eia_top1": 1.0,
+          "cosine_eia_top10": 1.0,
+          "ednn_top1": 1.0,
+          "ednn_top10": 1.0,
+          "chan_gram_top1": 1.0,
+          "chan_gram_top10": 1.0,
+          "svd_spec_top1": 1.0,
+          "svd_spec_top10": 1.0,
+          "gram_realistic_top1": 0.0,
+          "gram_oracle_top1": 1.0
+        }
+      },
+      "2_naive_permutation": {
+        "attacks": {
+          "cosine_eia_top1": 0.0039,
+          "cosine_eia_top10": 0.0391,
+          "ednn_top1": 1.0,
+          "ednn_top10": 1.0,
+          "chan_gram_top1": 0.0117,
+          "chan_gram_top10": 0.0273,
+          "svd_spec_top1": 0.0,
+          "svd_spec_top10": 0.0234,
+          "gram_realistic_top1": 0.0,
+          "gram_oracle_top1": 1.0
+        }
+      },
+      "3_right_only_fego_dp01": {
+        "attacks": {
+          "cosine_eia_top1": 0.1055,
+          "cosine_eia_top10": 0.4219,
+          "ednn_top1": 0.0078,
+          "ednn_top10": 0.0547,
+          "chan_gram_top1": 1.0,
+          "chan_gram_top10": 1.0,
+          "svd_spec_top1": 0.8281,
+          "svd_spec_top10": 0.9961,
+          "gram_realistic_top1": 0.0,
+          "gram_oracle_top1": 1.0
+        }
+      },
+      "4_bilateral_bifego_raw": {
+        "stiefel_alpha": 0.0,
+        "dp_sigma": 0.0,
+        "utility_int4": {
+          "gpt2_space_cos_sim": 0.5195,
+          "retrieval_256way_top1": 0.6484,
+          "retrieval_256way_top5": 0.9336,
+          "compression_vs_fp16": 4.87
+        },
+        "attacks": {
+          "cosine_eia_top1": 0.0039,
+          "cosine_eia_top10": 0.0586,
+          "ednn_top1": 0.0,
+          "ednn_top10": 0.0273,
+          "chan_gram_top1": 0.0039,
+          "chan_gram_top10": 0.0273,
+          "svd_spec_top1": 1.0,
+          "svd_spec_top10": 1.0,
+          "gram_realistic_top1": 0.0,
+          "gram_oracle_top1": 1.0
+        }
+      },
+      "5_bilateral_bifego_stiefel085_dp005": {
+        "stiefel_alpha": 0.85,
+        "dp_sigma": 0.05,
+        "utility_int4": {
+          "gpt2_space_cos_sim": 0.5196,
+          "retrieval_256way_top1": 0.6523,
+          "retrieval_256way_top5": 0.9219,
+          "compression_vs_fp16": 4.83
+        },
+        "attacks": {
+          "cosine_eia_top1": 0.0039,
+          "cosine_eia_top10": 0.0508,
+          "ednn_top1": 0.0039,
+          "ednn_top10": 0.0508,
+          "chan_gram_top1": 0.0117,
+          "chan_gram_top10": 0.0586,
+          "svd_spec_top1": 0.9961,
+          "svd_spec_top10": 1.0,
+          "gram_realistic_top1": 0.0,
+          "gram_oracle_top1": 1.0
+        }
+      },
+      "6_bilateral_bifego_exact_polar_dp000": {
+        "stiefel_alpha": 1.0,
+        "dp_sigma": 0.0,
+        "utility_int4": {
+          "gpt2_space_cos_sim": 0.5075,
+          "retrieval_256way_top1": 0.6367,
+          "retrieval_256way_top5": 0.9258,
+          "compression_vs_fp16": 4.77
+        },
+        "attacks": {
+          "cosine_eia_top1": 0.0,
+          "cosine_eia_top10": 0.0586,
+          "ednn_top1": 0.0,
+          "ednn_top10": 0.0312,
+          "chan_gram_top1": 0.0039,
+          "chan_gram_top10": 0.0391,
+          "svd_spec_top1": 0.0,
+          "svd_spec_top10": 0.0547,
+          "gram_realistic_top1": 0.0104,
+          "gram_oracle_top1": 1.0
+        }
+      },
+      "7_bilateral_bifego_exact_polar_dp010": {
+        "stiefel_alpha": 1.0,
+        "dp_sigma": 0.1,
+        "utility_int4": {
+          "gpt2_space_cos_sim": 0.5069,
+          "retrieval_256way_top1": 0.6484,
+          "retrieval_256way_top5": 0.9219,
+          "compression_vs_fp16": 4.77
+        },
+        "attacks": {
+          "cosine_eia_top1": 0.0,
+          "cosine_eia_top10": 0.0547,
+          "ednn_top1": 0.0,
+          "ednn_top10": 0.0352,
+          "chan_gram_top1": 0.0078,
+          "chan_gram_top10": 0.0547,
+          "svd_spec_top1": 0.0039,
+          "svd_spec_top10": 0.0234,
+          "gram_realistic_top1": 0.0208,
+          "gram_oracle_top1": 1.0
+        }
+      }
+    }
+  },
+  "exp3_2_real_tcp_wan": {
+    "real_tcp_measurements": {
+      "edge_encrypt_pack_ms": 0.315,
+      "localhost_tcp_io_ms": 0.256,
+      "server_rtx5070_fego_ms": 10.043,
+      "edge_unpack_decrypt_ms": 0.157,
+      "prompt_16concepts_uplink_bytes": 3408.0,
+      "next_concept_downlink_bytes": 240.0
+    },
+    "wan_profile_matrix": [
+      {
+        "profile": "Weak_LTE_10Mbps_60ms",
+        "bw_mbps": 10.0,
+        "rtt_ms": 60.0,
+        "codecpilot_text_ttfc_ms": 73.88,
+        "codecpilot_steady_eff_tok_s": 1517.6,
+        "codecpilot_multimodal_e2e_ms": 71.59,
+        "cloud_multimodal_baseline_e2e_ms": 224.05,
+        "multimodal_e2e_speedup_x": 3.13,
+        "uplink_bw_reduction_multimodal_x": 54.7
+      },
+      {
+        "profile": "Broadband_50Mbps_30ms",
+        "bw_mbps": 50.0,
+        "rtt_ms": 30.0,
+        "codecpilot_text_ttfc_ms": 41.55,
+        "codecpilot_steady_eff_tok_s": 1517.6,
+        "codecpilot_multimodal_e2e_ms": 40.91,
+        "cloud_multimodal_baseline_e2e_ms": 165.21,
+        "multimodal_e2e_speedup_x": 4.04,
+        "uplink_bw_reduction_multimodal_x": 54.7
+      },
+      {
+        "profile": "FastWiFi_100Mbps_20ms",
+        "bw_mbps": 100.0,
+        "rtt_ms": 20.0,
+        "codecpilot_text_ttfc_ms": 31.26,
+        "codecpilot_steady_eff_tok_s": 1517.6,
+        "codecpilot_multimodal_e2e_ms": 30.83,
+        "cloud_multimodal_baseline_e2e_ms": 151.61,
+        "multimodal_e2e_speedup_x": 4.92,
+        "uplink_bw_reduction_multimodal_x": 54.7
+      },
+      {
+        "profile": "FiberEdge_500Mbps_10ms",
+        "bw_mbps": 500.0,
+        "rtt_ms": 10.0,
+        "codecpilot_text_ttfc_ms": 21.02,
+        "codecpilot_steady_eff_tok_s": 1517.6,
+        "codecpilot_multimodal_e2e_ms": 20.76,
+        "cloud_multimodal_baseline_e2e_ms": 138.72,
+        "multimodal_e2e_speedup_x": 6.68,
+        "uplink_bw_reduction_multimodal_x": 54.7
+      }
+    ]
+  },
+  "exp3_3_video_latent_delta_codec": {
+    "clip_spec": "16 frames x 3x64x64 RGB (196608 raw bytes/clip)",
+    "codec_autoencoder_psnr_db": 27.2,
+    "plaintext_future_frame_psnr_db": 27.07,
+    "iframe_int4_encrypted": {
+      "bytes_per_clip": 2036.3,
+      "compression_vs_raw_video": 96.6,
+      "future_frame_psnr_db": 27.05,
+      "future_latent_cos_sim": 0.9739
+    },
+    "temporal_delta_int4_encrypted": {
+      "bytes_per_clip": 3284.7,
+      "compression_vs_raw_video": 59.9,
+      "future_frame_psnr_db": 27.05,
+      "future_latent_cos_sim": 0.9743,
+      "bitrate_saving_vs_iframe_pct": -61.3
+    }
+  }
+}

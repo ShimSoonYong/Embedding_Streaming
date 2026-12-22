@@ -1,0 +1,111 @@
+{
+  "cycle": 25,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp25_1_3seed_192tok_rollout": {
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "rollout_192tok_3seed": {
+      "plain_fp32": {
+        "H1_16tok": {
+          "mean": 0.9688,
+          "std": 0.0078
+        },
+        "H4_64tok": {
+          "mean": 0.6354,
+          "std": 0.0239
+        },
+        "H8_128tok": {
+          "mean": 0.4609,
+          "std": 0.0078
+        },
+        "H12_192tok": {
+          "mean": 0.3802,
+          "std": 0.0401
+        }
+      },
+      "fastbi_int2_raw": {
+        "H1_16tok": {
+          "mean": 0.9583,
+          "std": 0.0119
+        },
+        "H4_64tok": {
+          "mean": 0.7031,
+          "std": 0.088
+        },
+        "H8_128tok": {
+          "mean": 0.5104,
+          "std": 0.1097
+        },
+        "H12_192tok": {
+          "mean": 0.4375,
+          "std": 0.0901
+        }
+      },
+      "fastbi_int2_blind_polar": {
+        "H1_16tok": {
+          "mean": 0.9557,
+          "std": 0.0163
+        },
+        "H4_64tok": {
+          "mean": 0.7552,
+          "std": 0.0119
+        },
+        "H8_128tok": {
+          "mean": 0.612,
+          "std": 0.0197
+        },
+        "H12_192tok": {
+          "mean": 0.5677,
+          "std": 0.0251
+        }
+      },
+      "fastbi_int4_blind_polar": {
+        "H1_16tok": {
+          "mean": 0.974,
+          "std": 0.0045
+        },
+        "H4_64tok": {
+          "mean": 0.7734,
+          "std": 0.0135
+        },
+        "H8_128tok": {
+          "mean": 0.651,
+          "std": 0.0163
+        },
+        "H12_192tok": {
+          "mean": 0.625,
+          "std": 0.0135
+        }
+      }
+    }
+  },
+  "exp25_2_3seed_real_speech": {
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "speech_3seed": {
+      "plain_fp32": {
+        "mean": 0.6081,
+        "std": 0.2613
+      },
+      "fego_int4": {
+        "mean": 0.5919,
+        "std": 0.2912
+      },
+      "fastbi_int4": {
+        "mean": 0.6058,
+        "std": 0.2051
+      },
+      "fastbi_int2": {
+        "mean": 0.29,
+        "std": 0.2297
+      }
+    }
+  },
+  "total_wall_seconds": 165.0
+}

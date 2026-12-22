@@ -1,0 +1,162 @@
+{
+  "cycle": 32,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp32_1_8k_vram_wall": {
+    "batch_B": 16,
+    "chunk_K": 16,
+    "sweep": [
+      {
+        "N_tokens": 256,
+        "L_concepts": 16,
+        "std_full_token": {
+          "ms": 6.71,
+          "vram_mb": 208.7,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 7.59,
+          "vram_mb": 120.5,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 4.79,
+          "vram_mb": 123.8,
+          "oom": false
+        },
+        "fego_speedup": 0.88,
+        "fego_vram_ratio": 1.73,
+        "fastbi_speedup": 1.4,
+        "fastbi_vram_ratio": 1.69
+      },
+      {
+        "N_tokens": 512,
+        "L_concepts": 32,
+        "std_full_token": {
+          "ms": 15.42,
+          "vram_mb": 270.9,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 7.47,
+          "vram_mb": 124.9,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 4.32,
+          "vram_mb": 141.5,
+          "oom": false
+        },
+        "fego_speedup": 2.06,
+        "fego_vram_ratio": 2.17,
+        "fastbi_speedup": 3.57,
+        "fastbi_vram_ratio": 1.91
+      },
+      {
+        "N_tokens": 1024,
+        "L_concepts": 64,
+        "std_full_token": {
+          "ms": 41.32,
+          "vram_mb": 398.2,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 6.96,
+          "vram_mb": 134.8,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 6.23,
+          "vram_mb": 174.5,
+          "oom": false
+        },
+        "fego_speedup": 5.94,
+        "fego_vram_ratio": 2.95,
+        "fastbi_speedup": 6.63,
+        "fastbi_vram_ratio": 2.28
+      },
+      {
+        "N_tokens": 2048,
+        "L_concepts": 128,
+        "std_full_token": {
+          "ms": 105.13,
+          "vram_mb": 654.2,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 6.93,
+          "vram_mb": 152.5,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 12.21,
+          "vram_mb": 245.1,
+          "oom": false
+        },
+        "fego_speedup": 15.17,
+        "fego_vram_ratio": 4.29,
+        "fastbi_speedup": 8.61,
+        "fastbi_vram_ratio": 2.67
+      },
+      {
+        "N_tokens": 4096,
+        "L_concepts": 256,
+        "std_full_token": {
+          "ms": 284.57,
+          "vram_mb": 1166.2,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 7.74,
+          "vram_mb": 189.0,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 31.59,
+          "vram_mb": 384.8,
+          "oom": false
+        },
+        "fego_speedup": 36.77,
+        "fego_vram_ratio": 6.17,
+        "fastbi_speedup": 9.01,
+        "fastbi_vram_ratio": 3.03
+      },
+      {
+        "N_tokens": 8192,
+        "L_concepts": 512,
+        "std_full_token": {
+          "ms": 861.58,
+          "vram_mb": 2190.2,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 16.77,
+          "vram_mb": 260.0,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 72.65,
+          "vram_mb": 664.0,
+          "oom": false
+        },
+        "fego_speedup": 51.38,
+        "fego_vram_ratio": 8.42,
+        "fastbi_speedup": 11.86,
+        "fastbi_vram_ratio": 3.3
+      }
+    ]
+  },
+  "exp32_2_64client_concurrent_tcp": {
+    "concurrent_tcp_clients": 64,
+    "distinct_bilateral_keys": 64,
+    "completed_requests": 640,
+    "wall_seconds": 1.01,
+    "avg_dynamic_gpu_batch": 20.0,
+    "p50_e2e_ms": 64.8,
+    "p95_e2e_ms": 278.18,
+    "p99_e2e_ms": 397.19,
+    "mean_downlink_int2_bytes": 81.6,
+    "downlink_bytes_per_tok": 5.1,
+    "aggregate_eff_tok_per_s_k16": 10114.3
+  },
+  "total_wall_seconds": 31.0
+}

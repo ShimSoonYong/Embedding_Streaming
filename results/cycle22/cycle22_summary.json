@@ -1,0 +1,78 @@
+{
+  "cycle": 22,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp22_1_zero_shot_cross_domain": {
+    "english_wikitext2_id": {
+      "eval_pool_N": 128,
+      "plain_fp32": {
+        "top5": 0.8516,
+        "cos": 0.6244
+      },
+      "fastbi_polar_int4": {
+        "top5": 0.9062,
+        "cos": 0.7
+      },
+      "fastbi_polar_int2": {
+        "top5": 0.8906,
+        "cos": 0.4333
+      }
+    },
+    "python_source_code_ood": {
+      "eval_pool_N": 128,
+      "plain_fp32": {
+        "top5": 0.6953,
+        "cos": 0.4915
+      },
+      "fastbi_polar_int4": {
+        "top5": 0.7891,
+        "cos": 0.7706
+      },
+      "fastbi_polar_int2": {
+        "top5": 0.7344,
+        "cos": 0.4965
+      }
+    },
+    "latex_math_proofs_ood": {
+      "eval_pool_N": 128,
+      "plain_fp32": {
+        "top5": 0.5703,
+        "cos": 0.5261
+      },
+      "fastbi_polar_int4": {
+        "top5": 0.6953,
+        "cos": 0.787
+      },
+      "fastbi_polar_int2": {
+        "top5": 0.6328,
+        "cos": 0.508
+      }
+    },
+    "korean_english_bilingual_ood": {
+      "eval_pool_N": 128,
+      "plain_fp32": {
+        "top5": 0.4375,
+        "cos": 0.476
+      },
+      "fastbi_polar_int4": {
+        "top5": 0.4453,
+        "cos": 0.7919
+      },
+      "fastbi_polar_int2": {
+        "top5": 0.4219,
+        "cos": 0.5096
+      }
+    }
+  },
+  "exp22_2_encrypted_speculative_verification": {
+    "batch_B": 32,
+    "draft_concepts_W": 8,
+    "draft_tokens_k16": 128,
+    "sequential_8step_ms": 38.32,
+    "parallel_1pass_verify_ms": 4.72,
+    "speculative_verify_speedup": 8.12,
+    "encrypted_true_draft_cos": 0.6439,
+    "encrypted_wrong_draft_cos": 0.1326,
+    "zero_decryption_accept_auroc": 0.9422
+  },
+  "total_wall_seconds": 44.5
+}

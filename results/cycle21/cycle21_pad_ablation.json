@@ -1,0 +1,12 @@
+{
+  "standard_eos_padding_agnews": {
+    "topic_4cls_acc": 0.34,
+    "mia_auroc": 0.8614
+  },
+  "tls_random_stiefel_padding_agnews": {
+    "topic_4cls_acc": 0.3375,
+    "mia_auroc": 0.7769
+  },
+  "unpadded_wikitext2_w8_mia_auroc": 0.5253,
+  "elapsed_s": 25.0
+}

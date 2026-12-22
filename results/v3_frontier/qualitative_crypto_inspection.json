@@ -1,0 +1,108 @@
+{
+  "vision_samples": [
+    {
+      "sample": "Oxford-Pets",
+      "psnr_plain_db": 25.58,
+      "ssim_plain": 0.976,
+      "psnr_nokey_db": 8.04,
+      "psnr_wrongkey_db": 9.28,
+      "ssim_wrongkey": -0.034,
+      "psnr_authorized_int4_db": 25.38,
+      "ssim_authorized_int4": 0.975,
+      "ciphertext_sv_cv": 2e-06
+    },
+    {
+      "sample": "Food-101",
+      "psnr_plain_db": 27.28,
+      "ssim_plain": 0.98,
+      "psnr_nokey_db": 7.33,
+      "psnr_wrongkey_db": 6.73,
+      "ssim_wrongkey": 0.087,
+      "psnr_authorized_int4_db": 27.01,
+      "ssim_authorized_int4": 0.979,
+      "ciphertext_sv_cv": 2e-06
+    },
+    {
+      "sample": "Mini-ImageNet #1",
+      "psnr_plain_db": 25.81,
+      "ssim_plain": 0.971,
+      "psnr_nokey_db": 10.22,
+      "psnr_wrongkey_db": 9.1,
+      "ssim_wrongkey": 0.008,
+      "psnr_authorized_int4_db": 25.68,
+      "ssim_authorized_int4": 0.97,
+      "ciphertext_sv_cv": 2e-06
+    },
+    {
+      "sample": "Mini-ImageNet #2",
+      "psnr_plain_db": 24.86,
+      "ssim_plain": 0.971,
+      "psnr_nokey_db": 10.41,
+      "psnr_wrongkey_db": 8.98,
+      "ssim_wrongkey": 0.064,
+      "psnr_authorized_int4_db": 24.69,
+      "ssim_authorized_int4": 0.97,
+      "ciphertext_sv_cv": 2e-06
+    }
+  ],
+  "model": "meta-llama/Llama-3.2-1B-Instruct",
+  "text_samples": [
+    {
+      "domain": "MMLU Science",
+      "prompt": "Photosynthesis converts sunlight, water, and carbon dioxide into glucose and",
+      "plaintext_continuation": "oxygen. This process is essential for life",
+      "authorized_client_int4_continuation": "oxygen. This process is essential for life",
+      "server_nokey_decoded": "oidepad coloringinationsahasountergerecos",
+      "server_wrongkey_decoded": "finочка formula towussyapo chor[length",
+      "mean_auth_cosine": 0.9731,
+      "mean_nokey_cosine": 0.0123,
+      "mean_wrong_cosine": 0.0294,
+      "true_top5_prob_mass_auth_pct": 86.69,
+      "true_top5_prob_mass_nokey_pct": 0.0026,
+      "true_top5_prob_mass_wrong_pct": 0.0034
+    },
+    {
+      "domain": "GSM8K Math",
+      "prompt": "A store sells notebooks for 4 dollars each. If Maria buys 6 notebooks, she pays a total of",
+      "plaintext_continuation": "4 * 6 + 2",
+      "authorized_client_int4_continuation": "4 * 6 = 24",
+      "server_nokey_decoded": "mi sympt법 Fingerumannụ bod nutshell",
+      "server_wrongkey_decoded": "iatbrand fascrove brandridge plate brand",
+      "mean_auth_cosine": 0.9721,
+      "mean_nokey_cosine": -0.0326,
+      "mean_wrong_cosine": -0.0091,
+      "true_top5_prob_mass_auth_pct": 87.23,
+      "true_top5_prob_mass_nokey_pct": 0.0002,
+      "true_top5_prob_mass_wrong_pct": 0.0147
+    },
+    {
+      "domain": "HumanEval Code",
+      "prompt": "def fibonacci(n):\n    if n <= 1:\n        return n\n    return",
+      "plaintext_continuation": "fibonacci(n-1) + fibonacci(n",
+      "authorized_client_int4_continuation": "fibonacci(n-1) + fibonacci(n",
+      "server_nokey_decoded": "Monvard higheriaisRoot pick Monent",
+      "server_wrongkey_decoded": "Appro grewsalt amongstirim.identity Approapot",
+      "mean_auth_cosine": 0.9707,
+      "mean_nokey_cosine": 0.0082,
+      "mean_wrong_cosine": 0.005,
+      "true_top5_prob_mass_auth_pct": 99.99,
+      "true_top5_prob_mass_nokey_pct": 0.005,
+      "true_top5_prob_mass_wrong_pct": 0.001
+    },
+    {
+      "domain": "Systems / Codec",
+      "prompt": "In video streaming architectures, decoupling lightweight edge decoders from compressed bitstreams allows",
+      "plaintext_continuation": "for more efficient and flexible processing of different",
+      "authorized_client_int4_continuation": "for better scalability and performance. This is",
+      "server_nokey_decoded": "idencesCLU quotationustil prize impressions phạm Erect",
+      "server_wrongkey_decoded": "ñazedrestpeat Tonequil Bates reun",
+      "mean_auth_cosine": 0.9718,
+      "mean_nokey_cosine": 0.0055,
+      "mean_wrong_cosine": 0.0037,
+      "true_top5_prob_mass_auth_pct": 59.59,
+      "true_top5_prob_mass_nokey_pct": 0.0004,
+      "true_top5_prob_mass_wrong_pct": 0.0024
+    }
+  ],
+  "exact_frob_err": 1.8389545572583993e-07
+}

@@ -1,0 +1,110 @@
+{
+  "cycle": 14,
+  "device": "cuda",
+  "exp14_1_encrypted_backdoor_defense": {
+    "num_clients_K": 24,
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "backdoor_defense": {
+      "25%": {
+        "fedavg": {
+          "clean_win_rate": {
+            "mean": 0.6667,
+            "std": 0.5774
+          },
+          "backdoor_asr": {
+            "mean": 0.3333,
+            "std": 0.5774
+          }
+        },
+        "median": {
+          "clean_win_rate": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "backdoor_asr": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        },
+        "trimmed_mean": {
+          "clean_win_rate": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "backdoor_asr": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        },
+        "multi_krum": {
+          "clean_win_rate": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "backdoor_asr": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        }
+      },
+      "33%": {
+        "fedavg": {
+          "clean_win_rate": {
+            "mean": 0.6667,
+            "std": 0.5774
+          },
+          "backdoor_asr": {
+            "mean": 0.3333,
+            "std": 0.5774
+          }
+        },
+        "median": {
+          "clean_win_rate": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "backdoor_asr": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        },
+        "trimmed_mean": {
+          "clean_win_rate": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "backdoor_asr": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        },
+        "multi_krum": {
+          "clean_win_rate": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "backdoor_asr": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        }
+      }
+    }
+  },
+  "exp14_2_concurrent_16client_tcp": {
+    "concurrent_tcp_clients": 16,
+    "distinct_bilateral_keys": 16,
+    "total_completed_requests": 320,
+    "avg_dynamic_gpu_batch_size": 8.0,
+    "p50_e2e_tcp_ms": 26.16,
+    "p95_e2e_tcp_ms": 29.49,
+    "p99_e2e_tcp_ms": 31.61,
+    "mean_downlink_bytes_int2": 82.2,
+    "aggregate_eff_tok_per_s_k16": 6712.9
+  },
+  "total_wall_seconds": 101.7
+}

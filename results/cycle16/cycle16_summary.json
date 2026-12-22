@@ -1,0 +1,67 @@
+{
+  "cycle": 16,
+  "device": "cuda",
+  "exp16_1_centered_vljepa": {
+    "full_100_class_vljepa": {
+      "plain_fp32": {
+        "top1": 0.6133,
+        "top5": 0.8616,
+        "gt_cos": 0.6051
+      },
+      "fastbi_polar_int4": {
+        "top1": 0.5793,
+        "top5": 0.8361,
+        "gt_cos": 0.5343
+      },
+      "fastbi_polar_int2": {
+        "top1": 0.0021,
+        "top5": 0.0176,
+        "gt_cos": -0.0316
+      }
+    },
+    "zeroshot_20_unseen_vljepa": {
+      "plain_fp32": {
+        "top1": 0.265,
+        "top5": 0.7085,
+        "gt_cos": 0.0476
+      },
+      "fastbi_polar_int4": {
+        "top1": 0.2595,
+        "top5": 0.716,
+        "gt_cos": 0.0476
+      },
+      "fastbi_polar_int2": {
+        "top1": 0.2435,
+        "top5": 0.686,
+        "gt_cos": 0.0469
+      }
+    }
+  },
+  "exp16_2_qwen_edge_talker": {
+    "vocab_size": 151936,
+    "edge_talker": "Frozen Qwen2.5-0.5B (494M) + 4-Token Soft Prefix",
+    "results": {
+      "local_only_no_server_concept": {
+        "ppl": 61.35,
+        "top1": 0.312,
+        "top5": 0.5278
+      },
+      "plain_std": {
+        "ppl": 50.69,
+        "top1": 0.3394,
+        "top5": 0.5547
+      },
+      "fego_int4": {
+        "ppl": 58.19,
+        "top1": 0.3184,
+        "top5": 0.543
+      },
+      "fastbi_polar_int4": {
+        "ppl": 51.79,
+        "top1": 0.3301,
+        "top5": 0.5601
+      }
+    }
+  },
+  "total_wall_seconds": 813.5
+}

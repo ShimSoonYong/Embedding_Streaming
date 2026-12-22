@@ -1,0 +1,14 @@
+.git/
+.venv/
+.venv_legacy/
+data_cache/
+paper/
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.token
+*.log
+*.aux
+*.bbl
+*.blg

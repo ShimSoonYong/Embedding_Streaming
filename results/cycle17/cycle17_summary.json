@@ -1,0 +1,111 @@
+{
+  "cycle": 17,
+  "exp17_1_dual_silicon_live_e2e": {
+    "edge_accelerator": "Intel AI Boost NPU (OpenVINO 2026.5.1 FP16)",
+    "server_accelerator": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "stage_breakdown_median_ms": {
+      "1_intel_npu_encode_ms": 0.277,
+      "2_polar_bilateral_int2_pack_ms": 0.726,
+      "3_tcp_plus_rtx5070_fastbifego_ms": 9.03,
+      "3b_rtx5070_gpu_only_ms": 8.374,
+      "4_unpack_bilateral_decrypt_ms": 0.122,
+      "5_intel_npu_parallel_16tok_talker_ms": 0.708,
+      "total_dual_silicon_e2e_ms": 10.948,
+      "p95_dual_silicon_e2e_ms": 12.23
+    },
+    "wire_bytes": {
+      "uplink_8concepts_int2_bytes": 643.5,
+      "downlink_1concept_int2_bytes": 83.4,
+      "downlink_bytes_per_token_k16": 5.21
+    },
+    "effective_e2e_tok_per_s_k16": 1461.5
+  },
+  "exp17_2_ai2027_tco_sensitivity": {
+    "tokens_per_user_day": 5000,
+    "pue": 1.25,
+    "tco_sensitivity_matrix": [
+      {
+        "dau": 100000,
+        "annual_tokens_B": 182.5,
+        "gpus_required_plain": 4,
+        "gpus_required_codecpilot": 1,
+        "gpu_capex_reduction_pct": 75.0,
+        "annual_mwh_plain_15b_lb": 6.5,
+        "annual_mwh_fego_15b_lb": 0.11,
+        "annual_mwh_fastbi_15b_lb": 0.07,
+        "annual_rental_musd_by_b200_price": {
+          "$4.40/hr": {
+            "plain_musd": 0.15,
+            "codecpilot_musd": 0.04,
+            "annual_savings_musd": 0.12
+          },
+          "$8.08/hr": {
+            "plain_musd": 0.28,
+            "codecpilot_musd": 0.07,
+            "annual_savings_musd": 0.21
+          },
+          "$12.00/hr": {
+            "plain_musd": 0.42,
+            "codecpilot_musd": 0.11,
+            "annual_savings_musd": 0.32
+          }
+        }
+      },
+      {
+        "dau": 1000000,
+        "annual_tokens_B": 1825.0,
+        "gpus_required_plain": 34,
+        "gpus_required_codecpilot": 4,
+        "gpu_capex_reduction_pct": 88.2,
+        "annual_mwh_plain_15b_lb": 65.3,
+        "annual_mwh_fego_15b_lb": 1.08,
+        "annual_mwh_fastbi_15b_lb": 0.7,
+        "annual_rental_musd_by_b200_price": {
+          "$4.40/hr": {
+            "plain_musd": 1.31,
+            "codecpilot_musd": 0.15,
+            "annual_savings_musd": 1.16
+          },
+          "$8.08/hr": {
+            "plain_musd": 2.41,
+            "codecpilot_musd": 0.28,
+            "annual_savings_musd": 2.12
+          },
+          "$12.00/hr": {
+            "plain_musd": 3.57,
+            "codecpilot_musd": 0.42,
+            "annual_savings_musd": 3.15
+          }
+        }
+      },
+      {
+        "dau": 10000000,
+        "annual_tokens_B": 18250.0,
+        "gpus_required_plain": 331,
+        "gpus_required_codecpilot": 35,
+        "gpu_capex_reduction_pct": 89.4,
+        "annual_mwh_plain_15b_lb": 653.2,
+        "annual_mwh_fego_15b_lb": 10.84,
+        "annual_mwh_fastbi_15b_lb": 6.97,
+        "annual_rental_musd_by_b200_price": {
+          "$4.40/hr": {
+            "plain_musd": 12.76,
+            "codecpilot_musd": 1.35,
+            "annual_savings_musd": 11.41
+          },
+          "$8.08/hr": {
+            "plain_musd": 23.43,
+            "codecpilot_musd": 2.48,
+            "annual_savings_musd": 20.95
+          },
+          "$12.00/hr": {
+            "plain_musd": 34.79,
+            "codecpilot_musd": 3.68,
+            "annual_savings_musd": 31.12
+          }
+        }
+      }
+    ]
+  },
+  "total_wall_seconds": 16.6
+}

@@ -1,0 +1,131 @@
+{
+  "cycle": 36,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp36_1_live_abr_streaming_tcp": {
+    "total_turns": 240,
+    "total_tokens_k16": 3840,
+    "live_tpm_key_rotations": 29,
+    "wall_seconds": 3.921,
+    "sustained_eff_tok_per_s": 979.4,
+    "median_turn_ms": 15.546,
+    "p99_turn_ms": 17.339,
+    "abr_switch_boundary_latencies_ms": [
+      16.547,
+      15.381
+    ],
+    "abr_bitrate_reduction_int4_to_int2_x": 2.15,
+    "phases": {
+      "phase1_highbw_int4": {
+        "bits": 4,
+        "turns": 80,
+        "median_ms": 15.452,
+        "p95_ms": 17.038,
+        "mean_downlink_bytes": 270.1,
+        "downlink_bytes_per_tok_k16": 16.88,
+        "mean_cosine_vs_fp32_plain": 0.9348,
+        "switch_boundary_exact_rel_err": 2.1e-06
+      },
+      "phase2_congested_int2": {
+        "bits": 2,
+        "turns": 80,
+        "median_ms": 15.487,
+        "p95_ms": 16.554,
+        "mean_downlink_bytes": 125.4,
+        "downlink_bytes_per_tok_k16": 7.84,
+        "mean_cosine_vs_fp32_plain": 0.7659,
+        "switch_boundary_exact_rel_err": 1.72e-06
+      },
+      "phase3_recovered_int4": {
+        "bits": 4,
+        "turns": 80,
+        "median_ms": 15.667,
+        "p95_ms": 16.532,
+        "mean_downlink_bytes": 269.8,
+        "downlink_bytes_per_tok_k16": 16.86,
+        "mean_cosine_vs_fp32_plain": 0.9314,
+        "switch_boundary_exact_rel_err": 1.85e-06
+      }
+    }
+  },
+  "exp36_2_fed_ldpo_convergence_equivalence": {
+    "clients_K": 24,
+    "byzantine_clients": 10,
+    "byzantine_fraction_pct": 41.7,
+    "rounds": 15,
+    "plain_clean_fedavg_winrate_curve": [
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      0.0,
+      100.0,
+      100.0,
+      100.0,
+      0.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ],
+    "enc_clean_fedavg_winrate_curve": [
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      0.0,
+      100.0,
+      100.0,
+      100.0,
+      0.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ],
+    "enc_byz42_fedavg_winrate_curve": [
+      100.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "enc_byz42_median_winrate_curve": [
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ],
+    "final_param_rel_diff_enc_vs_plain": 8.196279281946772e-07,
+    "max_round_winrate_gap_pct": 0.0
+  },
+  "total_wall_seconds": 35.73
+}

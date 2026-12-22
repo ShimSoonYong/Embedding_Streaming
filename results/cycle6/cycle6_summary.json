@@ -1,0 +1,528 @@
+{
+  "cycle": 6,
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp6_1_byzantine_fed_hitl": {
+    "num_clients_K": 24,
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "byzantine_results": {
+      "label_flip": {
+        "fedavg": {
+          "0%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "17%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "25%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "33%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "42%": {
+            "mean": 1.0,
+            "std": 0.0
+          }
+        },
+        "median": {
+          "0%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "17%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "25%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "33%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "42%": {
+            "mean": 1.0,
+            "std": 0.0
+          }
+        },
+        "trimmed_mean": {
+          "0%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "17%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "25%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "33%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "42%": {
+            "mean": 1.0,
+            "std": 0.0
+          }
+        },
+        "multi_krum": {
+          "0%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "17%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "25%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "33%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "42%": {
+            "mean": 1.0,
+            "std": 0.0
+          }
+        }
+      },
+      "grad_scale_poison": {
+        "fedavg": {
+          "0%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "17%": {
+            "mean": 0.6667,
+            "std": 0.5774
+          },
+          "25%": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "33%": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "42%": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        },
+        "median": {
+          "0%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "17%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "25%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "33%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "42%": {
+            "mean": 1.0,
+            "std": 0.0
+          }
+        },
+        "trimmed_mean": {
+          "0%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "17%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "25%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "33%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "42%": {
+            "mean": 1.0,
+            "std": 0.0
+          }
+        },
+        "multi_krum": {
+          "0%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "17%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "25%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "33%": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "42%": {
+            "mean": 1.0,
+            "std": 0.0
+          }
+        }
+      }
+    }
+  },
+  "exp6_2_phase_transition_matrix": {
+    "phase_transition_grid": [
+      {
+        "C": 8,
+        "d_b": 8,
+        "ratio_C_over_db": 1.0,
+        "regime": "critical (C=d_b)",
+        "key_dof": 28,
+        "theoretical_r2_cap": 1.0,
+        "empirical_enc_r2": 0.8566,
+        "theoretical_cos_cap": 1.0,
+        "empirical_enc_cos": 0.9259,
+        "equiv_max_err": 2.07e-06
+      },
+      {
+        "C": 8,
+        "d_b": 16,
+        "ratio_C_over_db": 0.5,
+        "regime": "rank_deficient (C<d_b)",
+        "key_dof": 120,
+        "theoretical_r2_cap": 0.5,
+        "empirical_enc_r2": 0.4142,
+        "theoretical_cos_cap": 0.7071,
+        "empirical_enc_cos": 0.6414,
+        "equiv_max_err": 1.34e-06
+      },
+      {
+        "C": 8,
+        "d_b": 32,
+        "ratio_C_over_db": 0.25,
+        "regime": "rank_deficient (C<d_b)",
+        "key_dof": 496,
+        "theoretical_r2_cap": 0.25,
+        "empirical_enc_r2": 0.0559,
+        "theoretical_cos_cap": 0.5,
+        "empirical_enc_cos": 0.2317,
+        "equiv_max_err": 4.14e-07
+      },
+      {
+        "C": 16,
+        "d_b": 8,
+        "ratio_C_over_db": 2.0,
+        "regime": "over_spanning (C>d_b)",
+        "key_dof": 28,
+        "theoretical_r2_cap": 1.0,
+        "empirical_enc_r2": 0.9671,
+        "theoretical_cos_cap": 1.0,
+        "empirical_enc_cos": 0.9838,
+        "equiv_max_err": 5.96e-07
+      },
+      {
+        "C": 16,
+        "d_b": 16,
+        "ratio_C_over_db": 1.0,
+        "regime": "critical (C=d_b)",
+        "key_dof": 120,
+        "theoretical_r2_cap": 1.0,
+        "empirical_enc_r2": 0.8665,
+        "theoretical_cos_cap": 1.0,
+        "empirical_enc_cos": 0.9308,
+        "equiv_max_err": 7.53e-07
+      },
+      {
+        "C": 16,
+        "d_b": 32,
+        "ratio_C_over_db": 0.5,
+        "regime": "rank_deficient (C<d_b)",
+        "key_dof": 496,
+        "theoretical_r2_cap": 0.5,
+        "empirical_enc_r2": 0.2157,
+        "theoretical_cos_cap": 0.7071,
+        "empirical_enc_cos": 0.4623,
+        "equiv_max_err": 4.77e-07
+      },
+      {
+        "C": 32,
+        "d_b": 8,
+        "ratio_C_over_db": 4.0,
+        "regime": "over_spanning (C>d_b)",
+        "key_dof": 28,
+        "theoretical_r2_cap": 1.0,
+        "empirical_enc_r2": 0.9799,
+        "theoretical_cos_cap": 1.0,
+        "empirical_enc_cos": 0.99,
+        "equiv_max_err": 6.56e-07
+      },
+      {
+        "C": 32,
+        "d_b": 16,
+        "ratio_C_over_db": 2.0,
+        "regime": "over_spanning (C>d_b)",
+        "key_dof": 120,
+        "theoretical_r2_cap": 1.0,
+        "empirical_enc_r2": 0.9822,
+        "theoretical_cos_cap": 1.0,
+        "empirical_enc_cos": 0.9911,
+        "equiv_max_err": 6.56e-07
+      },
+      {
+        "C": 32,
+        "d_b": 32,
+        "ratio_C_over_db": 1.0,
+        "regime": "critical (C=d_b)",
+        "key_dof": 496,
+        "theoretical_r2_cap": 1.0,
+        "empirical_enc_r2": 0.1249,
+        "theoretical_cos_cap": 1.0,
+        "empirical_enc_cos": 0.3359,
+        "equiv_max_err": 5.94e-07,
+        "empirical_enc_r2_r16_bottleneck": 0.0256
+      }
+    ]
+  },
+  "exp6_3_pareto_bits_dp": {
+    "pareto_grid": [
+      {
+        "bits": 8,
+        "dp_sigma": 0.0,
+        "bytes_per_concept": 481.3,
+        "compression_vs_fp16": 2.13,
+        "wikitext2_top5": 0.9094,
+        "oracle_gram_w16_top1": 0.1562
+      },
+      {
+        "bits": 8,
+        "dp_sigma": 0.1,
+        "bytes_per_concept": 481.7,
+        "compression_vs_fp16": 2.13,
+        "wikitext2_top5": 0.9187,
+        "oracle_gram_w16_top1": 0.1146
+      },
+      {
+        "bits": 8,
+        "dp_sigma": 0.2,
+        "bytes_per_concept": 480.7,
+        "compression_vs_fp16": 2.13,
+        "wikitext2_top5": 0.9156,
+        "oracle_gram_w16_top1": 0.0625
+      },
+      {
+        "bits": 8,
+        "dp_sigma": 0.3,
+        "bytes_per_concept": 479.6,
+        "compression_vs_fp16": 2.14,
+        "wikitext2_top5": 0.925,
+        "oracle_gram_w16_top1": 0.1562
+      },
+      {
+        "bits": 6,
+        "dp_sigma": 0.0,
+        "bytes_per_concept": 361.1,
+        "compression_vs_fp16": 2.84,
+        "wikitext2_top5": 0.9156,
+        "oracle_gram_w16_top1": 0.0938
+      },
+      {
+        "bits": 6,
+        "dp_sigma": 0.1,
+        "bytes_per_concept": 360.7,
+        "compression_vs_fp16": 2.84,
+        "wikitext2_top5": 0.9125,
+        "oracle_gram_w16_top1": 0.1042
+      },
+      {
+        "bits": 6,
+        "dp_sigma": 0.2,
+        "bytes_per_concept": 360.4,
+        "compression_vs_fp16": 2.84,
+        "wikitext2_top5": 0.9125,
+        "oracle_gram_w16_top1": 0.1562
+      },
+      {
+        "bits": 6,
+        "dp_sigma": 0.3,
+        "bytes_per_concept": 360.1,
+        "compression_vs_fp16": 2.84,
+        "wikitext2_top5": 0.9187,
+        "oracle_gram_w16_top1": 0.1146
+      },
+      {
+        "bits": 4,
+        "dp_sigma": 0.0,
+        "bytes_per_concept": 214.4,
+        "compression_vs_fp16": 4.78,
+        "wikitext2_top5": 0.9094,
+        "oracle_gram_w16_top1": 0.0417
+      },
+      {
+        "bits": 4,
+        "dp_sigma": 0.1,
+        "bytes_per_concept": 214.4,
+        "compression_vs_fp16": 4.78,
+        "wikitext2_top5": 0.9219,
+        "oracle_gram_w16_top1": 0.0938
+      },
+      {
+        "bits": 4,
+        "dp_sigma": 0.2,
+        "bytes_per_concept": 215.7,
+        "compression_vs_fp16": 4.75,
+        "wikitext2_top5": 0.9156,
+        "oracle_gram_w16_top1": 0.1146
+      },
+      {
+        "bits": 4,
+        "dp_sigma": 0.3,
+        "bytes_per_concept": 213.7,
+        "compression_vs_fp16": 4.79,
+        "wikitext2_top5": 0.9125,
+        "oracle_gram_w16_top1": 0.0938
+      },
+      {
+        "bits": 3,
+        "dp_sigma": 0.0,
+        "bytes_per_concept": 156.7,
+        "compression_vs_fp16": 6.54,
+        "wikitext2_top5": 0.9094,
+        "oracle_gram_w16_top1": 0.1562
+      },
+      {
+        "bits": 3,
+        "dp_sigma": 0.1,
+        "bytes_per_concept": 157.4,
+        "compression_vs_fp16": 6.51,
+        "wikitext2_top5": 0.9156,
+        "oracle_gram_w16_top1": 0.125
+      },
+      {
+        "bits": 3,
+        "dp_sigma": 0.2,
+        "bytes_per_concept": 156.6,
+        "compression_vs_fp16": 6.54,
+        "wikitext2_top5": 0.9187,
+        "oracle_gram_w16_top1": 0.1562
+      },
+      {
+        "bits": 3,
+        "dp_sigma": 0.3,
+        "bytes_per_concept": 156.1,
+        "compression_vs_fp16": 6.56,
+        "wikitext2_top5": 0.9187,
+        "oracle_gram_w16_top1": 0.0938
+      },
+      {
+        "bits": 2,
+        "dp_sigma": 0.0,
+        "bytes_per_concept": 63.5,
+        "compression_vs_fp16": 16.12,
+        "wikitext2_top5": 0.9094,
+        "oracle_gram_w16_top1": 0.0729
+      },
+      {
+        "bits": 2,
+        "dp_sigma": 0.1,
+        "bytes_per_concept": 63.1,
+        "compression_vs_fp16": 16.22,
+        "wikitext2_top5": 0.8906,
+        "oracle_gram_w16_top1": 0.0417
+      },
+      {
+        "bits": 2,
+        "dp_sigma": 0.2,
+        "bytes_per_concept": 61.7,
+        "compression_vs_fp16": 16.6,
+        "wikitext2_top5": 0.9094,
+        "oracle_gram_w16_top1": 0.0417
+      },
+      {
+        "bits": 2,
+        "dp_sigma": 0.3,
+        "bytes_per_concept": 62.5,
+        "compression_vs_fp16": 16.39,
+        "wikitext2_top5": 0.8938,
+        "oracle_gram_w16_top1": 0.0208
+      }
+    ]
+  },
+  "exp6_4_moe_audit": {
+    "total_params": 12113369,
+    "active_text_params": 5590540,
+    "active_vision_params": 4002713,
+    "expert_params": 3154944,
+    "expert_sparsity_ratio": 0.667,
+    "total_int4_mb": 6.06,
+    "active_text_int4_mb": 2.8,
+    "active_vision_int4_mb": 2.0,
+    "modalities_verified": {
+      "text": {
+        "enc_shape": [
+          16,
+          4,
+          32,
+          16
+        ],
+        "dec_shape": [
+          16,
+          4,
+          8,
+          4096
+        ],
+        "aux_loss": 1.0256
+      },
+      "vision": {
+        "enc_shape": [
+          16,
+          1,
+          32,
+          16
+        ],
+        "dec_img_shape": [
+          16,
+          3,
+          32,
+          32
+        ],
+        "aux_loss": 1.9057
+      },
+      "audio": {
+        "enc_shape": [
+          16,
+          1,
+          32,
+          16
+        ],
+        "dec_shape": [
+          16,
+          64,
+          64
+        ],
+        "aux_loss": 1.7401
+      }
+    }
+  }
+}

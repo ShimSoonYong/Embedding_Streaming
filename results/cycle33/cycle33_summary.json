@@ -1,0 +1,133 @@
+{
+  "cycle": 33,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp33_1_16k_32k_oom_wall": {
+    "batch_B": 16,
+    "chunk_K": 16,
+    "sweep": [
+      {
+        "N_tokens": 4096,
+        "L_concepts": 256,
+        "std_full_token": {
+          "ms": 289.65,
+          "vram_mb": 1166.2,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 7.82,
+          "vram_mb": 188.4,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 34.3,
+          "vram_mb": 384.6,
+          "oom": false
+        },
+        "fego_speedup": 37.04,
+        "fego_vram_ratio": 6.19
+      },
+      {
+        "N_tokens": 8192,
+        "L_concepts": 512,
+        "std_full_token": {
+          "ms": 874.16,
+          "vram_mb": 2190.2,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 16.69,
+          "vram_mb": 259.9,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 73.65,
+          "vram_mb": 664.9,
+          "oom": false
+        },
+        "fego_speedup": 52.38,
+        "fego_vram_ratio": 8.43
+      },
+      {
+        "N_tokens": 16384,
+        "L_concepts": 1024,
+        "std_full_token": {
+          "ms": 2932.5,
+          "vram_mb": 4238.2,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 49.4,
+          "vram_mb": 402.9,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 168.05,
+          "vram_mb": 1229.6,
+          "oom": false
+        },
+        "fego_speedup": 59.36,
+        "fego_vram_ratio": 10.52
+      },
+      {
+        "N_tokens": 32768,
+        "L_concepts": 2048,
+        "std_full_token": {
+          "ms": 13814.59,
+          "vram_mb": 8334.2,
+          "oom": false
+        },
+        "fego_k16": {
+          "ms": 147.61,
+          "vram_mb": 744.9,
+          "oom": false
+        },
+        "fastbi_k16": {
+          "ms": 425.05,
+          "vram_mb": 2375.4,
+          "oom": false
+        },
+        "fego_speedup": 93.59,
+        "fego_vram_ratio": 11.19
+      }
+    ]
+  },
+  "exp33_2_qwen_151k_qualitative_demo": {
+    "metrics": {
+      "int4_blind_polar_ppl": 41.4,
+      "int2_blind_polar_ppl": 44.6
+    },
+    "qualitative_qwen151k_samples": [
+      {
+        "local_context": "24 in ) and a mass of",
+        "ground_truth": " 6 kilograms ( 13 lb",
+        "encrypted_int4_gen": " 1000 @ 1",
+        "encrypted_int2_gen": " 1000000"
+      },
+      {
+        "local_context": " highly esteemed food , and is widely caught",
+        "ground_truth": " using lobster pots , mostly around the British",
+        "encrypted_int4_gen": " in the Indian Ocean . The fish is",
+        "encrypted_int2_gen": " in the Gulf of Mexico and the Caribbean"
+      },
+      {
+        "local_context": "23 \u2013 38 cm (",
+        "ground_truth": " 9 \u2013 15 in )",
+        "encrypted_int4_gen": " 9 \u2013 15 in )",
+        "encrypted_int2_gen": "9.1 \u2013 14."
+      },
+      {
+        "local_context": " ( moulting ) . This may",
+        "ground_truth": " occur several times a year for young lob",
+        "encrypted_int4_gen": " be the first time that a new species",
+        "encrypted_int2_gen": " be a result of the presence of a"
+      },
+      {
+        "local_context": " , which has sharp inner edges , and",
+        "ground_truth": " is used for holding or tearing the prey",
+        "encrypted_int4_gen": " a small, pointed tip . The head",
+        "encrypted_int2_gen": " a large , rounded , and sharp tip"
+      }
+    ]
+  },
+  "total_wall_seconds": 136.6
+}

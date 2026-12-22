@@ -1,0 +1,101 @@
+{
+  "cycle": 27,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp27_1_3seed_reg_gpt2_talker": {
+    "vocab_size": 50257,
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "local_only": {
+      "ppl": 116.59,
+      "top1": 0.2568,
+      "top5": 0.4302
+    },
+    "results_3seed": {
+      "plain_std": {
+        "ppl": {
+          "mean": 59.2879,
+          "std": 1.6497
+        },
+        "top1": {
+          "mean": 0.3276,
+          "std": 0.0042
+        },
+        "top5": {
+          "mean": 0.5239,
+          "std": 0.0077
+        }
+      },
+      "fego_int4": {
+        "ppl": {
+          "mean": 59.7984,
+          "std": 1.28
+        },
+        "top1": {
+          "mean": 0.327,
+          "std": 0.002
+        },
+        "top5": {
+          "mean": 0.5226,
+          "std": 0.0051
+        }
+      },
+      "fastbi_polar_int4": {
+        "ppl": {
+          "mean": 59.0551,
+          "std": 1.3226
+        },
+        "top1": {
+          "mean": 0.3298,
+          "std": 0.0034
+        },
+        "top5": {
+          "mean": 0.5186,
+          "std": 0.0066
+        }
+      },
+      "fastbi_polar_int2": {
+        "ppl": {
+          "mean": 60.3709,
+          "std": 3.2627
+        },
+        "top1": {
+          "mean": 0.3218,
+          "std": 0.0034
+        },
+        "top5": {
+          "mean": 0.5179,
+          "std": 0.0078
+        }
+      }
+    }
+  },
+  "exp27_2_3seed_clean_speech": {
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "speech_clean_3seed": {
+      "plain_fp32": {
+        "mean": 0.8792,
+        "std": 0.0057
+      },
+      "fego_int4": {
+        "mean": 0.884,
+        "std": 0.01
+      },
+      "fastbi_int4": {
+        "mean": 0.8833,
+        "std": 0.0064
+      },
+      "fastbi_int2": {
+        "mean": 0.8712,
+        "std": 0.0089
+      }
+    }
+  },
+  "total_wall_seconds": 325.3
+}

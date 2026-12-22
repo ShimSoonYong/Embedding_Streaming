@@ -1,0 +1,136 @@
+{
+  "cycle": 9,
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp9_1_qwen15b_billion_scale": {
+    "backbone": "Qwen/Qwen2.5-1.5B",
+    "backbone_params": 1543714304,
+    "hidden_size": 1536,
+    "fego_12l_d1024_params": 112183872,
+    "kv_energy_sweep": [
+      {
+        "batch_size": 1,
+        "qwen15b_kv_ms": 4102.8,
+        "fego_12l_ms": 139.2,
+        "fastbi_6l_ms": 60.6,
+        "qwen15b_tok_s": 31.2,
+        "fego_tok_s": 919.8,
+        "fastbi_tok_s": 2111.6,
+        "fego_speedup_x": 29.48,
+        "fastbi_speedup_x": 67.68,
+        "qwen15b_watts": 52.0,
+        "fego_watts": 31.9,
+        "fastbi_watts": 29.5,
+        "qwen15b_j_per_1k": 1665.87,
+        "fego_j_per_1k": 34.65,
+        "fastbi_j_per_1k": 13.98,
+        "fego_energy_red_x": 48.08,
+        "fastbi_energy_red_x": 119.18
+      },
+      {
+        "batch_size": 8,
+        "qwen15b_kv_ms": 4282.3,
+        "fego_12l_ms": 145.6,
+        "fastbi_6l_ms": 66.4,
+        "qwen15b_tok_s": 239.1,
+        "fego_tok_s": 7030.9,
+        "fastbi_tok_s": 15429.6,
+        "fego_speedup_x": 29.4,
+        "fastbi_speedup_x": 64.53,
+        "qwen15b_watts": 54.6,
+        "fego_watts": 39.4,
+        "fastbi_watts": 43.6,
+        "qwen15b_j_per_1k": 228.36,
+        "fego_j_per_1k": 5.6,
+        "fastbi_j_per_1k": 2.83,
+        "fego_energy_red_x": 40.75,
+        "fastbi_energy_red_x": 80.73
+      },
+      {
+        "batch_size": 32,
+        "qwen15b_kv_ms": 6013.3,
+        "fego_12l_ms": 133.4,
+        "fastbi_6l_ms": 66.9,
+        "qwen15b_tok_s": 681.2,
+        "fego_tok_s": 30699.8,
+        "fastbi_tok_s": 61182.6,
+        "fego_speedup_x": 45.07,
+        "fastbi_speedup_x": 89.82,
+        "qwen15b_watts": 70.2,
+        "fego_watts": 52.4,
+        "fastbi_watts": 67.1,
+        "qwen15b_j_per_1k": 103.08,
+        "fego_j_per_1k": 1.71,
+        "fastbi_j_per_1k": 1.1,
+        "fego_energy_red_x": 60.37,
+        "fastbi_energy_red_x": 93.99
+      }
+    ],
+    "wikitext2_3seed": {
+      "plaintext_top5": {
+        "mean": 0.7958,
+        "std": 0.0126
+      },
+      "fego_int4_top5": {
+        "mean": 0.8188,
+        "std": 0.0031
+      },
+      "fastbi_polar_int4_top5": {
+        "mean": 0.5802,
+        "std": 0.3915
+      },
+      "fastbi_polar_int2_top5": {
+        "mean": 0.5177,
+        "std": 0.4485
+      }
+    },
+    "ag_news_3seed": {
+      "plaintext_acc": {
+        "mean": 0.8617,
+        "std": 0.0149
+      },
+      "fego_int4_acc": {
+        "mean": 0.8821,
+        "std": 0.0076
+      },
+      "fastbi_polar_int4_acc": {
+        "mean": 0.8804,
+        "std": 0.0051
+      }
+    }
+  },
+  "exp9_2_unified_mixed_modality_batch": {
+    "shared_server_params": 18185,
+    "concurrent_users_per_mixed_batch": 48,
+    "distinct_bilateral_keys": 48,
+    "max_cross_modal_interference_err": 6.02e-06,
+    "unified_enc_int4_text_agnews_acc": 0.8825,
+    "unified_enc_int4_vision_cifar10_acc": 0.5125,
+    "unified_enc_int4_audio_speech_acc": 0.8063
+  },
+  "exp9_3_real_tcp_fastbifego_int2": {
+    "int4": {
+      "polar_svd_8concepts_ms": 0.546,
+      "encrypt_pack_ms": 0.289,
+      "tcp_plus_fastbifego_gpu_ms": 9.985,
+      "unpack_decrypt_ms": 0.169,
+      "total_e2e_concept_ms": 10.989,
+      "effective_tok_per_s_k16": 1456.0,
+      "uplink_8concepts_bytes": 1976.0,
+      "downlink_1concept_bytes": 269.0,
+      "downlink_bytes_per_token_k16": 16.81
+    },
+    "int2": {
+      "polar_svd_8concepts_ms": 0.52,
+      "encrypt_pack_ms": 0.256,
+      "tcp_plus_fastbifego_gpu_ms": 9.498,
+      "unpack_decrypt_ms": 0.149,
+      "total_e2e_concept_ms": 10.423,
+      "effective_tok_per_s_k16": 1535.1,
+      "uplink_8concepts_bytes": 578.0,
+      "downlink_1concept_bytes": 89.6,
+      "downlink_bytes_per_token_k16": 5.6
+    }
+  },
+  "total_wall_seconds": 328.0
+}

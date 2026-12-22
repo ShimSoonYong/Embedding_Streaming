@@ -1,0 +1,36 @@
+services:
+  codecpilot-verify:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: embedding-streaming:v4.1
+    container_name: codecpilot-verify
+    environment:
+      - CODECPILOT_IN_CONTAINER=1
+      - CODECPILOT_OV_DEVICE=CPU
+      - HF_HOME=/data_cache/hf
+    volumes:
+      - ./results:/app/results
+      - ./data_cache:/data_cache:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    command: ["uv", "run", "codecpilot-verify"]
+
+  codecpilot-manova:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: embedding-streaming:v4.1
+    container_name: codecpilot-manova
+    environment:
+      - CODECPILOT_IN_CONTAINER=1
+      - CODECPILOT_OV_DEVICE=CPU
+    volumes:
+      - ./results:/app/results
+    command: ["uv", "run", "codecpilot-manova"]
+    profiles: ["manova"]

@@ -1,0 +1,179 @@
+{
+  "cycle": 35,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp35_1_5seed_qwen_151k_talker": {
+    "seeds": [
+      42,
+      123,
+      777,
+      2026,
+      9999
+    ],
+    "local_only_ppl": 61.35,
+    "summary_5seed": {
+      "plain_std": {
+        "ppl": {
+          "mean": 36.6735,
+          "std": 1.4563,
+          "ci95": 1.8082,
+          "per_seed": [
+            38.0088,
+            36.2899,
+            38.178,
+            36.2429,
+            34.6477
+          ]
+        },
+        "top5": {
+          "mean": 0.5944,
+          "std": 0.0046,
+          "ci95": 0.0058,
+          "per_seed": [
+            0.5884,
+            0.5918,
+            0.5977,
+            0.5942,
+            0.6001
+          ]
+        }
+      },
+      "fastbi_polar_int4": {
+        "ppl": {
+          "mean": 35.9701,
+          "std": 0.4723,
+          "ci95": 0.5864,
+          "per_seed": [
+            35.729,
+            36.0599,
+            36.0637,
+            35.3603,
+            36.6376
+          ]
+        },
+        "top5": {
+          "mean": 0.5942,
+          "std": 0.0038,
+          "ci95": 0.0047,
+          "per_seed": [
+            0.6006,
+            0.5942,
+            0.5908,
+            0.5918,
+            0.5938
+          ]
+        }
+      },
+      "fastbi_polar_int2": {
+        "ppl": {
+          "mean": 36.345,
+          "std": 1.3523,
+          "ci95": 1.6792,
+          "per_seed": [
+            36.6862,
+            36.4204,
+            38.2964,
+            35.6999,
+            34.6219
+          ]
+        },
+        "top5": {
+          "mean": 0.5957,
+          "std": 0.0046,
+          "ci95": 0.0057,
+          "per_seed": [
+            0.5923,
+            0.5928,
+            0.5957,
+            0.5942,
+            0.6035
+          ]
+        }
+      }
+    },
+    "paired_t_int2_vs_plain": {
+      "t_stat": -1.185,
+      "p_value": 0.3015
+    },
+    "one_sample_t_int2_vs_local": {
+      "t_stat": -41.351,
+      "p_value": 2.044e-06
+    }
+  },
+  "exp35_2_5seed_15b_agnews": {
+    "seeds": [
+      42,
+      123,
+      777,
+      2026,
+      9999
+    ],
+    "summary_5seed": {
+      "plain_fp32": {
+        "mean": 0.6405,
+        "std": 0.2165,
+        "ci95": 0.2688,
+        "per_seed": [
+          0.8125,
+          0.4137,
+          0.7575,
+          0.3962,
+          0.8225
+        ]
+      },
+      "fego_int4": {
+        "mean": 0.862,
+        "std": 0.0132,
+        "ci95": 0.0164,
+        "per_seed": [
+          0.8662,
+          0.8687,
+          0.8388,
+          0.865,
+          0.8712
+        ]
+      },
+      "fastbi_int4": {
+        "mean": 0.8572,
+        "std": 0.0228,
+        "ci95": 0.0283,
+        "per_seed": [
+          0.8637,
+          0.8338,
+          0.885,
+          0.87,
+          0.8338
+        ]
+      },
+      "fastbi_int2": {
+        "mean": 0.687,
+        "std": 0.1278,
+        "ci95": 0.1587,
+        "per_seed": [
+          0.7637,
+          0.5012,
+          0.785,
+          0.78,
+          0.605
+        ]
+      }
+    }
+  },
+  "exp35_3_2000turn_endurance": {
+    "turns": 2000,
+    "total_tokens_k16": 32000,
+    "live_tpm_rotations": 249,
+    "wall_seconds": 20.47,
+    "sustained_eff_tok_per_s": 1563.3,
+    "p50_ms": 9.893,
+    "p99_ms": 11.214,
+    "downlink_bytes_per_tok": 5.32,
+    "gpu_temp_min_max_c": [
+      54.0,
+      56.5
+    ],
+    "gpu_power_mean_w": 23.83,
+    "equiv_checks_passed": "20/20",
+    "max_equiv_rel_err": 1.032e-06
+  },
+  "total_wall_seconds": 620.1
+}

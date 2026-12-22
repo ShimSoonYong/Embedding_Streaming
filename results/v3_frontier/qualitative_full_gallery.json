@@ -1,0 +1,909 @@
+{
+  "vision_gallery_p1": [
+    {
+      "sample": "Pets #1",
+      "psnr_plain_db": 25.02,
+      "ssim_plain": 0.964,
+      "psnr_wrong_db": 8.98,
+      "ssim_wrong": 0.195,
+      "psnr_auth_int4_db": 24.93,
+      "ssim_auth_int4": 0.963,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "Pets #2",
+      "psnr_plain_db": 24.83,
+      "ssim_plain": 0.952,
+      "psnr_wrong_db": 10.57,
+      "ssim_wrong": -0.026,
+      "psnr_auth_int4_db": 24.74,
+      "ssim_auth_int4": 0.951,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "Pets #3",
+      "psnr_plain_db": 28.32,
+      "ssim_plain": 0.991,
+      "psnr_wrong_db": 6.41,
+      "ssim_wrong": -0.127,
+      "psnr_auth_int4_db": 28.07,
+      "ssim_auth_int4": 0.99,
+      "sv_cv": 2e-06
+    },
+    {
+      "sample": "Pets #4",
+      "psnr_plain_db": 22.84,
+      "ssim_plain": 0.957,
+      "psnr_wrong_db": 7.77,
+      "ssim_wrong": -0.24,
+      "psnr_auth_int4_db": 22.78,
+      "ssim_auth_int4": 0.957,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "Food #1",
+      "psnr_plain_db": 30.71,
+      "ssim_plain": 0.993,
+      "psnr_wrong_db": 6.85,
+      "ssim_wrong": -0.168,
+      "psnr_auth_int4_db": 30.43,
+      "ssim_auth_int4": 0.993,
+      "sv_cv": 2e-06
+    },
+    {
+      "sample": "Food #2",
+      "psnr_plain_db": 23.12,
+      "ssim_plain": 0.945,
+      "psnr_wrong_db": 8.61,
+      "ssim_wrong": -0.06,
+      "psnr_auth_int4_db": 23.06,
+      "ssim_auth_int4": 0.945,
+      "sv_cv": 2e-06
+    },
+    {
+      "sample": "Food #3",
+      "psnr_plain_db": 23.71,
+      "ssim_plain": 0.954,
+      "psnr_wrong_db": 8.72,
+      "ssim_wrong": -0.206,
+      "psnr_auth_int4_db": 23.63,
+      "ssim_auth_int4": 0.953,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "Food #4",
+      "psnr_plain_db": 27.92,
+      "ssim_plain": 0.982,
+      "psnr_wrong_db": 7.31,
+      "ssim_wrong": -0.262,
+      "psnr_auth_int4_db": 27.77,
+      "ssim_auth_int4": 0.981,
+      "sv_cv": 1e-06
+    }
+  ],
+  "vision_gallery_p2": [
+    {
+      "sample": "ImgNet #1",
+      "psnr_plain_db": 25.97,
+      "ssim_plain": 0.962,
+      "psnr_wrong_db": 9.25,
+      "ssim_wrong": -0.043,
+      "psnr_auth_int4_db": 25.87,
+      "ssim_auth_int4": 0.961,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "ImgNet #2",
+      "psnr_plain_db": 22.4,
+      "ssim_plain": 0.94,
+      "psnr_wrong_db": 8.45,
+      "ssim_wrong": -0.028,
+      "psnr_auth_int4_db": 22.34,
+      "ssim_auth_int4": 0.94,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "ImgNet #3",
+      "psnr_plain_db": 24.43,
+      "ssim_plain": 0.975,
+      "psnr_wrong_db": 6.54,
+      "ssim_wrong": 0.011,
+      "psnr_auth_int4_db": 24.35,
+      "ssim_auth_int4": 0.974,
+      "sv_cv": 2e-06
+    },
+    {
+      "sample": "ImgNet #4",
+      "psnr_plain_db": 23.98,
+      "ssim_plain": 0.942,
+      "psnr_wrong_db": 8.99,
+      "ssim_wrong": 0.037,
+      "psnr_auth_int4_db": 23.92,
+      "ssim_auth_int4": 0.941,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "ImgNet #5",
+      "psnr_plain_db": 26.8,
+      "ssim_plain": 0.985,
+      "psnr_wrong_db": 8.31,
+      "ssim_wrong": 0.106,
+      "psnr_auth_int4_db": 26.62,
+      "ssim_auth_int4": 0.985,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "ImgNet #6",
+      "psnr_plain_db": 25.34,
+      "ssim_plain": 0.981,
+      "psnr_wrong_db": 7.34,
+      "ssim_wrong": -0.085,
+      "psnr_auth_int4_db": 25.22,
+      "ssim_auth_int4": 0.98,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "ImgNet #7",
+      "psnr_plain_db": 24.9,
+      "ssim_plain": 0.972,
+      "psnr_wrong_db": 8.9,
+      "ssim_wrong": 0.183,
+      "psnr_auth_int4_db": 24.84,
+      "ssim_auth_int4": 0.972,
+      "sv_cv": 1e-06
+    },
+    {
+      "sample": "ImgNet #8",
+      "psnr_plain_db": 24.87,
+      "ssim_plain": 0.974,
+      "psnr_wrong_db": 8.41,
+      "ssim_wrong": 0.011,
+      "psnr_auth_int4_db": 24.76,
+      "ssim_auth_int4": 0.973,
+      "sv_cv": 2e-06
+    }
+  ],
+  "vision_ablation_6x6": [
+    {
+      "sample": "Pets #1",
+      "conditions": {
+        "Auth. INT4 ($\\sigma=0$)": {
+          "psnr_db": 24.93,
+          "ssim": 0.963
+        },
+        "Auth. INT2 ($16\\times$ wire)": {
+          "psnr_db": 23.7,
+          "ssim": 0.952
+        },
+        "Auth. INT4 + DP ($\\varepsilon=7.79$)": {
+          "psnr_db": 24.79,
+          "ssim": 0.962
+        },
+        "Auth. INT4 + DP ($\\varepsilon=3.64$)": {
+          "psnr_db": 24.4,
+          "ssim": 0.958
+        },
+        "Stale Epoch Key (Post-$W=8$ Rot.)": {
+          "psnr_db": 8.59,
+          "ssim": -0.102
+        }
+      }
+    },
+    {
+      "sample": "Pets #3",
+      "conditions": {
+        "Auth. INT4 ($\\sigma=0$)": {
+          "psnr_db": 28.1,
+          "ssim": 0.991
+        },
+        "Auth. INT2 ($16\\times$ wire)": {
+          "psnr_db": 25.19,
+          "ssim": 0.982
+        },
+        "Auth. INT4 + DP ($\\varepsilon=7.79$)": {
+          "psnr_db": 27.58,
+          "ssim": 0.989
+        },
+        "Auth. INT4 + DP ($\\varepsilon=3.64$)": {
+          "psnr_db": 26.07,
+          "ssim": 0.985
+        },
+        "Stale Epoch Key (Post-$W=8$ Rot.)": {
+          "psnr_db": 7.36,
+          "ssim": 0.038
+        }
+      }
+    },
+    {
+      "sample": "Food #1",
+      "conditions": {
+        "Auth. INT4 ($\\sigma=0$)": {
+          "psnr_db": 30.49,
+          "ssim": 0.993
+        },
+        "Auth. INT2 ($16\\times$ wire)": {
+          "psnr_db": 27.69,
+          "ssim": 0.987
+        },
+        "Auth. INT4 + DP ($\\varepsilon=7.79$)": {
+          "psnr_db": 30.1,
+          "ssim": 0.992
+        },
+        "Auth. INT4 + DP ($\\varepsilon=3.64$)": {
+          "psnr_db": 29.2,
+          "ssim": 0.991
+        },
+        "Stale Epoch Key (Post-$W=8$ Rot.)": {
+          "psnr_db": 6.65,
+          "ssim": -0.206
+        }
+      }
+    },
+    {
+      "sample": "Food #3",
+      "conditions": {
+        "Auth. INT4 ($\\sigma=0$)": {
+          "psnr_db": 23.63,
+          "ssim": 0.953
+        },
+        "Auth. INT2 ($16\\times$ wire)": {
+          "psnr_db": 22.48,
+          "ssim": 0.938
+        },
+        "Auth. INT4 + DP ($\\varepsilon=7.79$)": {
+          "psnr_db": 23.49,
+          "ssim": 0.951
+        },
+        "Auth. INT4 + DP ($\\varepsilon=3.64$)": {
+          "psnr_db": 22.93,
+          "ssim": 0.945
+        },
+        "Stale Epoch Key (Post-$W=8$ Rot.)": {
+          "psnr_db": 9.44,
+          "ssim": -0.044
+        }
+      }
+    },
+    {
+      "sample": "ImgNet #1",
+      "conditions": {
+        "Auth. INT4 ($\\sigma=0$)": {
+          "psnr_db": 25.89,
+          "ssim": 0.961
+        },
+        "Auth. INT2 ($16\\times$ wire)": {
+          "psnr_db": 24.57,
+          "ssim": 0.947
+        },
+        "Auth. INT4 + DP ($\\varepsilon=7.79$)": {
+          "psnr_db": 25.74,
+          "ssim": 0.96
+        },
+        "Auth. INT4 + DP ($\\varepsilon=3.64$)": {
+          "psnr_db": 25.21,
+          "ssim": 0.955
+        },
+        "Stale Epoch Key (Post-$W=8$ Rot.)": {
+          "psnr_db": 8.37,
+          "ssim": 0.102
+        }
+      }
+    },
+    {
+      "sample": "ImgNet #5",
+      "conditions": {
+        "Auth. INT4 ($\\sigma=0$)": {
+          "psnr_db": 26.67,
+          "ssim": 0.985
+        },
+        "Auth. INT2 ($16\\times$ wire)": {
+          "psnr_db": 24.48,
+          "ssim": 0.975
+        },
+        "Auth. INT4 + DP ($\\varepsilon=7.79$)": {
+          "psnr_db": 26.4,
+          "ssim": 0.984
+        },
+        "Auth. INT4 + DP ($\\varepsilon=3.64$)": {
+          "psnr_db": 25.73,
+          "ssim": 0.981
+        },
+        "Stale Epoch Key (Post-$W=8$ Rot.)": {
+          "psnr_db": 8.56,
+          "ssim": 0.156
+        }
+      }
+    }
+  ],
+  "llama_8domains": [
+    {
+      "domain": "MMLU Bio",
+      "prompt": "Photosynthesis converts sunlight, water, and carbon dioxide into glucose and",
+      "plaintext": "oxygen. This process is essential for life",
+      "auth_int4": "oxygen. This process is essential for life",
+      "no_key": "ennie Blues Patrol达到illetilletayer Garage",
+      "wrong_key": "agus Agencyurban officeolicinez agencyeva",
+      "auth_cos": 0.975,
+      "nokey_cos": 0.019,
+      "wrong_cos": 0.002,
+      "auth_top5_pct": 88.4,
+      "nokey_top5_pct": 0.0018,
+      "wrong_top5_pct": 0.0028
+    },
+    {
+      "domain": "MMLU Phys",
+      "prompt": "According to Newton's second law of motion, force equals mass multiplied by",
+      "plaintext": "acceleration. This means that the more massive",
+      "auth_int4": "acceleration (F = ma). This law",
+      "no_key": "ecake anon online Fineiver Fine Fineneg",
+      "wrong_key": "gameplaykes persarsityks critbox太郎",
+      "auth_cos": 0.971,
+      "nokey_cos": -0.01,
+      "wrong_cos": -0.011,
+      "auth_top5_pct": 90.0,
+      "nokey_top5_pct": 0.0019,
+      "wrong_top5_pct": 0.0015
+    },
+    {
+      "domain": "GSM8K Math",
+      "prompt": "A store sells notebooks for 4 dollars each. If Maria buys 6 notebooks, she pays a total of",
+      "plaintext": "4 * 6 + 2",
+      "auth_int4": "$24. How much will she pay",
+      "no_key": "untasérén一种ariosuc librarian Society",
+      "wrong_key": "oral candidate studies servicesaje estateaje MPS",
+      "auth_cos": 0.971,
+      "nokey_cos": -0.01,
+      "wrong_cos": 0.0,
+      "auth_top5_pct": 85.5,
+      "nokey_top5_pct": 0.0025,
+      "wrong_top5_pct": 0.0062
+    },
+    {
+      "domain": "HumanEval",
+      "prompt": "def fibonacci(n):\n    if n <= 1:\n        return n\n    return",
+      "plaintext": "fibonacci(n-1) + fibonacci(n",
+      "auth_int4": "fibonacci(n-1) + fibonacci(n",
+      "no_key": "alls Curtainヤovsky Etherboy evenlyeme",
+      "wrong_key": "oodsijing alreadygnore Congresselters roadsinton",
+      "auth_cos": 0.972,
+      "nokey_cos": 0.006,
+      "wrong_cos": 0.003,
+      "auth_top5_pct": 100.0,
+      "nokey_top5_pct": 0.0021,
+      "wrong_top5_pct": 0.001
+    },
+    {
+      "domain": "ARC Reason",
+      "prompt": "When water freezes into ice inside a closed glass bottle, the bottle may crack because water",
+      "plaintext": "expands. This is known as thermal expansion",
+      "auth_int4": "expands when it freezes. This is a",
+      "no_key": "yet chain averageilletoft perolloily",
+      "wrong_key": "uestionretteniiae sober reddiasiрех",
+      "auth_cos": 0.971,
+      "nokey_cos": 0.035,
+      "wrong_cos": 0.024,
+      "auth_top5_pct": 76.8,
+      "nokey_top5_pct": 0.0324,
+      "wrong_top5_pct": 0.0041
+    },
+    {
+      "domain": "HellaSwag",
+      "prompt": "She picked up the paintbrush, dipped the bristles into bright blue acrylic paint, and began to",
+      "plaintext": "paint a beautiful landscape of rolling hills and",
+      "auth_int4": "paint the canvas. The vibrant color danced",
+      "no_key": "ores outward foreseeALLOW Prostit monitoring Cave部",
+      "wrong_key": "anoiPLEXрушfooterancepayisyon Generated",
+      "auth_cos": 0.971,
+      "nokey_cos": -0.028,
+      "wrong_cos": 0.01,
+      "auth_top5_pct": 71.7,
+      "nokey_top5_pct": 0.0022,
+      "wrong_top5_pct": 0.003
+    },
+    {
+      "domain": "TruthfulQA",
+      "prompt": "The Great Wall of China is often rumored to be visible from the Moon, but in reality",
+      "plaintext": ", it's not visible from space either",
+      "auth_int4": ", it is not visible from space.",
+      "no_key": "ducibleducible NeedlessDSLermanightchine๋",
+      "wrong_key": "chem ABDèo span่าย writtenšku ord",
+      "auth_cos": 0.973,
+      "nokey_cos": 0.019,
+      "wrong_cos": -0.009,
+      "auth_top5_pct": 85.5,
+      "nokey_top5_pct": 0.0012,
+      "wrong_top5_pct": 0.0139
+    },
+    {
+      "domain": "Systems",
+      "prompt": "In video streaming architectures, decoupling lightweight edge decoders from compressed bitstreams allows",
+      "plaintext": "for more efficient and flexible processing of different",
+      "auth_int4": "for more efficient handling of different types of",
+      "no_key": "inhinyroomsiny Brandignedinyeth",
+      "wrong_key": "erfrechtkinsonidianoji erfrecht Static",
+      "auth_cos": 0.971,
+      "nokey_cos": -0.006,
+      "wrong_cos": -0.011,
+      "auth_top5_pct": 63.1,
+      "nokey_top5_pct": 0.0058,
+      "wrong_top5_pct": 0.0051
+    }
+  ],
+  "llama_24tok_multirotation": [
+    {
+      "label": "Science (24 tok, 3 rotations)",
+      "prompt": "Cellular respiration is the metabolic process by which cells break down glucose in the presence of oxygen to",
+      "authorized_24tok_across_3_rotations": "produce energy in the form of ATP. This process is essential for life and is the primary source of energy for cells.",
+      "epoch0_compromised_attacker_24tok": "produce energy in the form of ATP.ugenugeninite Trinityatisbel stroiniteioneليمROME200 Hoy Hoyachen Edge",
+      "auth_cos_by_epoch": [
+        0.974,
+        0.973,
+        0.973
+      ],
+      "attacker_cos_by_epoch": [
+        0.974,
+        0.026,
+        -0.009
+      ]
+    },
+    {
+      "label": "Algorithms (24 tok, 3 rotations)",
+      "prompt": "Binary search finds the position of a target value within a sorted array by repeatedly comparing the target with",
+      "authorized_24tok_across_3_rotations": "the middle element of the array, until the target is found or the array is exhausted. Here's a step-by-step",
+      "epoch0_compromised_attacker_24tok": "the middle element of the array, until-factorverb placer-factor-factorlothilloifact consonancock lon distrknifehrefp",
+      "auth_cos_by_epoch": [
+        0.971,
+        0.971,
+        0.972
+      ],
+      "attacker_cos_by_epoch": [
+        0.971,
+        -0.013,
+        -0.011
+      ]
+    },
+    {
+      "label": "Systems (24 tok, 3 rotations)",
+      "prompt": "To reduce datacenter memory pressure during long-context language model serving, split inference architectures offload vocabulary tables and",
+      "authorized_24tok_across_3_rotations": "other memory-intensive computations offload to specialized hardware components.\n\n## Step 1: Identify the key components involved in reducing data",
+      "epoch0_compromised_attacker_24tok": "other memory-intensive computations offload to specialized surve allowancesarial pun Grad diplorrescapeegrate SchemeumedHotrainer PhilosophyInfinityunte",
+      "auth_cos_by_epoch": [
+        0.973,
+        0.971,
+        0.972
+      ],
+      "attacker_cos_by_epoch": [
+        0.973,
+        -0.002,
+        0.006
+      ]
+    },
+    {
+      "label": "History (24 tok, 3 rotations)",
+      "prompt": "The invention of the printing press in the fifteenth century dramatically lowered the cost of reproducing books, which",
+      "authorized_24tok_across_3_rotations": "led to a significant increase in the dissemination of knowledge and ideas. This, in turn, contributed to the spread of literacy",
+      "epoch0_compromised_attacker_24tok": "led to a significant increase in the dissemination Smith respondsnap sä Py kapitqvqviouslyperature mindsfund policies tid borrowingmitted",
+      "auth_cos_by_epoch": [
+        0.973,
+        0.971,
+        0.972
+      ],
+      "attacker_cos_by_epoch": [
+        0.973,
+        0.03,
+        0.013
+      ]
+    }
+  ],
+  "exact_frob_err": 1.8951100940738805e-07,
+  "six_llms_six_regimes": [
+    {
+      "model": "Llama-3.2-1B",
+      "d_model": 2048,
+      "science": {
+        "auth_int4": {
+          "decoded": "oxygen. This process is essential for",
+          "mean_cosine": 0.973,
+          "true_top5_pct": 87.38
+        },
+        "auth_int2": {
+          "decoded": "oxygen through a process that is essential",
+          "mean_cosine": 0.82,
+          "true_top5_pct": 84.33
+        },
+        "auth_dp": {
+          "decoded": "oxygen. The process is essential for",
+          "mean_cosine": 0.917,
+          "true_top5_pct": 71.65
+        },
+        "stale_key": {
+          "decoded": "cứ Platesollow sanityäduki Plates",
+          "mean_cosine": -0.009,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "swogo studsog rim sketches̀",
+          "mean_cosine": 0.004,
+          "true_top5_pct": 0.02
+        },
+        "wrong_key": {
+          "decoded": "keyword vag Autofiabilityypicalenguarness",
+          "mean_cosine": 0.001,
+          "true_top5_pct": 0.0
+        }
+      },
+      "code": {
+        "auth_int4": {
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.969,
+          "true_top5_pct": 99.99
+        },
+        "auth_int2": {
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.819,
+          "true_top5_pct": 99.35
+        },
+        "auth_dp": {
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.914,
+          "true_top5_pct": 99.98
+        },
+        "stale_key": {
+          "decoded": "omentumíticaoret hyarchingelieroyo",
+          "mean_cosine": -0.011,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "acom grandointle爵 Hostextr",
+          "mean_cosine": -0.014,
+          "true_top5_pct": 0.01
+        },
+        "wrong_key": {
+          "decoded": "nton dominitet Partners operandussenallon",
+          "mean_cosine": -0.013,
+          "true_top5_pct": 0.0
+        }
+      }
+    },
+    {
+      "model": "Gemma-3-1B",
+      "d_model": 1152,
+      "science": {
+        "auth_int4": {
+          "decoded": "oxygen.\n\nGlucose is a type",
+          "mean_cosine": 0.938,
+          "true_top5_pct": 83.88
+        },
+        "auth_int2": {
+          "decoded": "oxygen.<end_of_turn> कदाভাষ demikian,",
+          "mean_cosine": 0.783,
+          "true_top5_pct": 48.69
+        },
+        "auth_dp": {
+          "decoded": "oxygen. This process releases energy into",
+          "mean_cosine": 0.876,
+          "true_top5_pct": 79.88
+        },
+        "stale_key": {
+          "decoded": "ጀት電腦 SkStranger Fr 감사합니다 reich",
+          "mean_cosine": -0.009,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "趨 SweepLear வரைcart hacerse ácidos",
+          "mean_cosine": 0.008,
+          "true_top5_pct": 0.0
+        },
+        "wrong_key": {
+          "decoded": "を持ちзма廂ding eating оно mica",
+          "mean_cosine": -0.003,
+          "true_top5_pct": 0.0
+        }
+      },
+      "code": {
+        "auth_int4": {
+          "decoded": "fibonacci(n-1)",
+          "mean_cosine": 0.912,
+          "true_top5_pct": 100.0
+        },
+        "auth_int2": {
+          "decoded": "fibonacci(n-1)",
+          "mean_cosine": 0.778,
+          "true_top5_pct": 100.0
+        },
+        "auth_dp": {
+          "decoded": "fibonacci(n-1)",
+          "mean_cosine": 0.857,
+          "true_top5_pct": 100.0
+        },
+        "stale_key": {
+          "decoded": "izacjaтусນະBes update此外సక్తి",
+          "mean_cosine": 0.014,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "Ⴎ edizione在全球 lýriageovoicin",
+          "mean_cosine": 0.003,
+          "true_top5_pct": 0.0
+        },
+        "wrong_key": {
+          "decoded": "solicitudes OrderedDict hygWow vorkাদনেরজির",
+          "mean_cosine": -0.007,
+          "true_top5_pct": 0.0
+        }
+      }
+    },
+    {
+      "model": "Gemma-2-2B",
+      "d_model": 2304,
+      "science": {
+        "auth_int4": {
+          "decoded": "oxygen.\u0012\n\nThis is a",
+          "mean_cosine": 0.883,
+          "true_top5_pct": 85.56
+        },
+        "auth_int2": {
+          "decoded": "oxygen.  \n\nPlants absorb sunlight",
+          "mean_cosine": 0.738,
+          "true_top5_pct": 77.48
+        },
+        "auth_dp": {
+          "decoded": "oxygen. What is the main function",
+          "mean_cosine": 0.86,
+          "true_top5_pct": 83.76
+        },
+        "stale_key": {
+          "decoded": "oa̍tInitVarsGZIP ویکی‌پدی ویکی‌پدیvorschaubildGön",
+          "mean_cosine": -0.029,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "defaultstateРешение Scenariosbootstrapcdnbootstrapcdn Scenarios\\{\\\\",
+          "mean_cosine": 0.008,
+          "true_top5_pct": 0.0
+        },
+        "wrong_key": {
+          "decoded": "قایناق‌لار AppModuleBeginContextHasAnnotationHasAnnotationษาrawDesc",
+          "mean_cosine": 0.017,
+          "true_top5_pct": 0.0
+        }
+      },
+      "code": {
+        "auth_int4": {
+          "decoded": "fibonacci(n-1) +",
+          "mean_cosine": 0.887,
+          "true_top5_pct": 100.0
+        },
+        "auth_int2": {
+          "decoded": "fibonacci(n-1) +",
+          "mean_cosine": 0.747,
+          "true_top5_pct": 97.39
+        },
+        "auth_dp": {
+          "decoded": "fibonacci(n-1) +",
+          "mean_cosine": 0.834,
+          "true_top5_pct": 100.0
+        },
+        "stale_key": {
+          "decoded": "autorytatywnapyplotinstormдостаткиInitVarsendphpepam",
+          "mean_cosine": -0.01,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "SequentialGroup '\\\\;' CreateTagHelper ModelExpression مشينtagHelperRunnerRectangleBorder",
+          "mean_cosine": -0.017,
+          "true_top5_pct": 0.0
+        },
+        "wrong_key": {
+          "decoded": "kloped biệt BIBSYSμωςadaptiveStylesstyleable meanwhile",
+          "mean_cosine": 0.005,
+          "true_top5_pct": 0.0
+        }
+      }
+    },
+    {
+      "model": "Phi-4-mini 3.8B",
+      "d_model": 3072,
+      "science": {
+        "auth_int4": {
+          "decoded": "oxygen. The Calvin Cycle is the",
+          "mean_cosine": 0.978,
+          "true_top5_pct": 61.23
+        },
+        "auth_int2": {
+          "decoded": "905 Investigative map expresses Instruction Sheet",
+          "mean_cosine": 0.817,
+          "true_top5_pct": 13.96
+        },
+        "auth_dp": {
+          "decoded": "Which ofFollowing Plants Known for photos",
+          "mean_cosine": 0.919,
+          "true_top5_pct": 13.46
+        },
+        "stale_key": {
+          "decoded": "drewformation participated Moistformation prioritize drew",
+          "mean_cosine": 0.001,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "299 ham246125 inclus encAsk",
+          "mean_cosine": -0.005,
+          "true_top5_pct": 0.0
+        },
+        "wrong_key": {
+          "decoded": "432bf devoteInside doctorReviewEarlier",
+          "mean_cosine": 0.017,
+          "true_top5_pct": 0.0
+        }
+      },
+      "code": {
+        "auth_int4": {
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.972,
+          "true_top5_pct": 99.99
+        },
+        "auth_int2": {
+          "decoded": "optimize Solphi Mat Mat Mat(-",
+          "mean_cosine": 0.818,
+          "true_top5_pct": 20.23
+        },
+        "auth_dp": {
+          "decoded": "fibonacci(n-1) + fibonacci",
+          "mean_cosine": 0.917,
+          "true_top5_pct": 99.88
+        },
+        "stale_key": {
+          "decoded": "Hang undert initiate baredes emphasize tie",
+          "mean_cosine": 0.005,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "adjusts rec classified attributed rec cuts adjusts",
+          "mean_cosine": -0.014,
+          "true_top5_pct": 0.0
+        },
+        "wrong_key": {
+          "decoded": "341339398341Red341401",
+          "mean_cosine": 0.005,
+          "true_top5_pct": 0.0
+        }
+      }
+    },
+    {
+      "model": "Ministral-3-3B",
+      "d_model": 3072,
+      "science": {
+        "auth_int4": {
+          "decoded": "oxygen. The process can be broken",
+          "mean_cosine": 0.973,
+          "true_top5_pct": 67.19
+        },
+        "auth_int2": {
+          "decoded": "oxygen. The glucose is used for",
+          "mean_cosine": 0.818,
+          "true_top5_pct": 65.55
+        },
+        "auth_dp": {
+          "decoded": "oxygen. The overall reaction is:",
+          "mean_cosine": 0.921,
+          "true_top5_pct": 68.77
+        },
+        "stale_key": {
+          "decoded": "рister reconsiaaxy Tort tad",
+          "mean_cosine": 0.005,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "groupingsоу formiseнаbinoke",
+          "mean_cosine": -0.003,
+          "true_top5_pct": 0.01
+        },
+        "wrong_key": {
+          "decoded": "jed hacerseheimaudinkenurt suite",
+          "mean_cosine": -0.01,
+          "true_top5_pct": 0.0
+        }
+      },
+      "code": {
+        "auth_int4": {
+          "decoded": "fibonacci(n-1) +",
+          "mean_cosine": 0.976,
+          "true_top5_pct": 99.5
+        },
+        "auth_int2": {
+          "decoded": "fibonacci(n - 1)",
+          "mean_cosine": 0.816,
+          "true_top5_pct": 99.64
+        },
+        "auth_dp": {
+          "decoded": "fibonacci(n-1) +",
+          "mean_cosine": 0.919,
+          "true_top5_pct": 99.53
+        },
+        "stale_key": {
+          "decoded": "年度 собой esp boss anhydrousanz Song",
+          "mean_cosine": -0.023,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "neauравHM len sor-tonzet",
+          "mean_cosine": 0.012,
+          "true_top5_pct": 0.01
+        },
+        "wrong_key": {
+          "decoded": "anyonjø displayispatinamineaze",
+          "mean_cosine": -0.0,
+          "true_top5_pct": 0.0
+        }
+      }
+    },
+    {
+      "model": "GPT-2-Large",
+      "d_model": 1280,
+      "science": {
+        "auth_int4": {
+          "decoded": "oxygen. Plants use carbon dioxide to",
+          "mean_cosine": 0.952,
+          "true_top5_pct": 62.36
+        },
+        "auth_int2": {
+          "decoded": "ATP, the energy stores of muscles",
+          "mean_cosine": 0.817,
+          "true_top5_pct": 58.73
+        },
+        "auth_dp": {
+          "decoded": "oxygen.\n\nThe researchers found",
+          "mean_cosine": 0.884,
+          "true_top5_pct": 48.21
+        },
+        "stale_key": {
+          "decoded": "utilsransurses disagreeRateSPONSOREDORD",
+          "mean_cosine": -0.01,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "ingezbollahodderitatesADSatheradvertisement",
+          "mean_cosine": 0.002,
+          "true_top5_pct": 0.0
+        },
+        "wrong_key": {
+          "decoded": "FXDynamiciere Batt compogunIRO",
+          "mean_cosine": 0.005,
+          "true_top5_pct": 0.0
+        }
+      },
+      "code": {
+        "auth_int4": {
+          "decoded": "fibonacci(n-1",
+          "mean_cosine": 0.957,
+          "true_top5_pct": 94.35
+        },
+        "auth_int2": {
+          "decoded": "(n-1)",
+          "mean_cosine": 0.814,
+          "true_top5_pct": 64.89
+        },
+        "auth_dp": {
+          "decoded": "fibonacci(n-1",
+          "mean_cosine": 0.903,
+          "true_top5_pct": 92.28
+        },
+        "stale_key": {
+          "decoded": "Nantoloo NantoiencesMAGDAQrees",
+          "mean_cosine": 0.015,
+          "true_top5_pct": 0.0
+        },
+        "no_key": {
+          "decoded": "inxOPLEukongRORengerenirouse",
+          "mean_cosine": -0.011,
+          "true_top5_pct": 0.0
+        },
+        "wrong_key": {
+          "decoded": "\u0018izzleariat��augaefeonite",
+          "mean_cosine": 0.005,
+          "true_top5_pct": 0.0
+        }
+      }
+    }
+  ]
+}

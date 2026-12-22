@@ -1,0 +1,205 @@
+{
+  "cycle": 13,
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp13_1_encrypted_vljepa": {
+    "task": "100-Way Encrypted Vision-to-Language Retrieval (CIFAR-100 -> Qwen2.5-0.5B Text)",
+    "plain_fp32": {
+      "vl_top1_acc": 0.1998,
+      "vl_top5_acc": 0.4885,
+      "gt_text_cosine": 0.0589
+    },
+    "fastbi_polar_int4": {
+      "vl_top1_acc": 0.1959,
+      "vl_top5_acc": 0.4841,
+      "gt_text_cosine": 0.0586
+    },
+    "fastbi_polar_int2": {
+      "vl_top1_acc": 0.1062,
+      "vl_top5_acc": 0.3188,
+      "gt_text_cosine": 0.06
+    }
+  },
+  "exp13_2_tail_latency_sla": {
+    "measured_rtx5070_service_ms": {
+      "gpt2_kv": {
+        "1": 115.361,
+        "2": 122.007,
+        "4": 117.717,
+        "8": 121.844,
+        "16": 145.013,
+        "32": 170.066,
+        "64": 266.652,
+        "128": 495.218
+      },
+      "fego": {
+        "1": 8.159,
+        "2": 7.547,
+        "4": 7.954,
+        "8": 8.279,
+        "16": 7.269,
+        "32": 7.363,
+        "64": 7.523,
+        "128": 8.41
+      },
+      "fastbi": {
+        "1": 4.956,
+        "2": 4.939,
+        "4": 5.194,
+        "8": 5.524,
+        "16": 4.565,
+        "32": 4.859,
+        "64": 6.342,
+        "128": 13.188
+      }
+    },
+    "sla_target_ms": 100.0,
+    "arrival_rate_sweep": [
+      {
+        "arrival_rate_req_s": 50,
+        "gpt2_kv": {
+          "p50_ms": 183.64,
+          "p95_ms": 238.07,
+          "p99_ms": 248.16,
+          "sla_100ms_attain_pct": 0.0,
+          "goodput_req_s": 0.0
+        },
+        "fego": {
+          "p50_ms": 8.16,
+          "p95_ms": 14.94,
+          "p99_ms": 15.82,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 50.0
+        },
+        "fastbi": {
+          "p50_ms": 4.96,
+          "p95_ms": 8.92,
+          "p99_ms": 9.69,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 50.0
+        }
+      },
+      {
+        "arrival_rate_req_s": 150,
+        "gpt2_kv": {
+          "p50_ms": 233.72,
+          "p95_ms": 308.31,
+          "p99_ms": 328.58,
+          "sla_100ms_attain_pct": 0.0,
+          "goodput_req_s": 0.0
+        },
+        "fego": {
+          "p50_ms": 10.55,
+          "p95_ms": 15.23,
+          "p99_ms": 15.97,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 150.0
+        },
+        "fastbi": {
+          "p50_ms": 5.79,
+          "p95_ms": 9.57,
+          "p99_ms": 9.84,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 150.0
+        }
+      },
+      {
+        "arrival_rate_req_s": 300,
+        "gpt2_kv": {
+          "p50_ms": 1043.54,
+          "p95_ms": 1474.96,
+          "p99_ms": 1571.32,
+          "sla_100ms_attain_pct": 0.0,
+          "goodput_req_s": 0.0
+        },
+        "fego": {
+          "p50_ms": 11.74,
+          "p95_ms": 15.4,
+          "p99_ms": 15.9,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 300.0
+        },
+        "fastbi": {
+          "p50_ms": 7.19,
+          "p95_ms": 9.74,
+          "p99_ms": 10.01,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 300.0
+        }
+      },
+      {
+        "arrival_rate_req_s": 600,
+        "gpt2_kv": {
+          "p50_ms": 2819.01,
+          "p95_ms": 4575.22,
+          "p99_ms": 4675.34,
+          "sla_100ms_attain_pct": 0.0,
+          "goodput_req_s": 0.0
+        },
+        "fego": {
+          "p50_ms": 12.06,
+          "p95_ms": 15.61,
+          "p99_ms": 16.02,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 600.0
+        },
+        "fastbi": {
+          "p50_ms": 7.78,
+          "p95_ms": 10.02,
+          "p99_ms": 10.35,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 600.0
+        }
+      },
+      {
+        "arrival_rate_req_s": 1200,
+        "gpt2_kv": {
+          "p50_ms": 3684.55,
+          "p95_ms": 6033.84,
+          "p99_ms": 6237.56,
+          "sla_100ms_attain_pct": 0.0,
+          "goodput_req_s": 0.0
+        },
+        "fego": {
+          "p50_ms": 11.75,
+          "p95_ms": 15.45,
+          "p99_ms": 16.06,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 1200.0
+        },
+        "fastbi": {
+          "p50_ms": 7.97,
+          "p95_ms": 10.3,
+          "p99_ms": 10.7,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 1200.0
+        }
+      },
+      {
+        "arrival_rate_req_s": 2400,
+        "gpt2_kv": {
+          "p50_ms": 4128.43,
+          "p95_ms": 6788.73,
+          "p99_ms": 7050.71,
+          "sla_100ms_attain_pct": 0.0,
+          "goodput_req_s": 0.0
+        },
+        "fego": {
+          "p50_ms": 11.11,
+          "p95_ms": 14.43,
+          "p99_ms": 14.89,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 2400.0
+        },
+        "fastbi": {
+          "p50_ms": 7.48,
+          "p95_ms": 9.83,
+          "p99_ms": 10.29,
+          "sla_100ms_attain_pct": 100.0,
+          "goodput_req_s": 2400.0
+        }
+      }
+    ]
+  },
+  "total_wall_seconds": 391.0
+}

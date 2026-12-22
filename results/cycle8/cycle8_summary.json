@@ -1,0 +1,161 @@
+{
+  "cycle": 8,
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp8_1_quantized_grid_leakage": {
+    "vocab_size": 256,
+    "random_chance": 0.0039,
+    "quantized_grid_audit": [
+      {
+        "bits": 32,
+        "sv_coeff_variation": 0.0,
+        "cosine_top1": 0.0039,
+        "ednn_top1": 0.0039,
+        "chan_gram_top1": 0.0,
+        "svd_spec_top1": 0.0,
+        "grid_moment_top1": 0.0039
+      },
+      {
+        "bits": 8,
+        "sv_coeff_variation": 0.00368,
+        "cosine_top1": 0.0039,
+        "ednn_top1": 0.0039,
+        "chan_gram_top1": 0.0,
+        "svd_spec_top1": 0.0039,
+        "grid_moment_top1": 0.0195
+      },
+      {
+        "bits": 6,
+        "sv_coeff_variation": 0.01515,
+        "cosine_top1": 0.0039,
+        "ednn_top1": 0.0039,
+        "chan_gram_top1": 0.0039,
+        "svd_spec_top1": 0.0117,
+        "grid_moment_top1": 0.0039
+      },
+      {
+        "bits": 4,
+        "sv_coeff_variation": 0.06555,
+        "cosine_top1": 0.0039,
+        "ednn_top1": 0.0039,
+        "chan_gram_top1": 0.0117,
+        "svd_spec_top1": 0.0,
+        "grid_moment_top1": 0.0
+      },
+      {
+        "bits": 3,
+        "sv_coeff_variation": 0.14762,
+        "cosine_top1": 0.0039,
+        "ednn_top1": 0.0039,
+        "chan_gram_top1": 0.0039,
+        "svd_spec_top1": 0.0,
+        "grid_moment_top1": 0.0078
+      },
+      {
+        "bits": 2,
+        "sv_coeff_variation": 0.35544,
+        "cosine_top1": 0.0039,
+        "ednn_top1": 0.0039,
+        "chan_gram_top1": 0.0,
+        "svd_spec_top1": 0.0039,
+        "grid_moment_top1": 0.0039
+      }
+    ]
+  },
+  "exp8_2_known_plaintext_procrustes": {
+    "target_vocab": 256,
+    "random_chance": 0.0039,
+    "procrustes_kpa_sweep": [
+      {
+        "known_pairs_m": 1,
+        "static_key_dp0": 0.0156,
+        "static_key_dp03": 0.0156,
+        "session_rotated_W8": 0.0
+      },
+      {
+        "known_pairs_m": 2,
+        "static_key_dp0": 0.6875,
+        "static_key_dp03": 0.0,
+        "session_rotated_W8": 0.0
+      },
+      {
+        "known_pairs_m": 4,
+        "static_key_dp0": 1.0,
+        "static_key_dp03": 1.0,
+        "session_rotated_W8": 0.0
+      },
+      {
+        "known_pairs_m": 8,
+        "static_key_dp0": 1.0,
+        "static_key_dp03": 1.0,
+        "session_rotated_W8": 0.0
+      },
+      {
+        "known_pairs_m": 16,
+        "static_key_dp0": 1.0,
+        "static_key_dp03": 1.0,
+        "session_rotated_W8": 0.0
+      },
+      {
+        "known_pairs_m": 32,
+        "static_key_dp0": 1.0,
+        "static_key_dp03": 1.0,
+        "session_rotated_W8": 0.0
+      }
+    ]
+  },
+  "exp8_3_personalized_conflicting_fed_hitl": {
+    "num_clients_K": 24,
+    "conflicting_clusters": 3,
+    "edge_adapter_params": 33312,
+    "edge_adapter_kb_int4": 16.3,
+    "untrained_base_win_rate": {
+      "mean": 0.5145,
+      "std": 0.0056
+    },
+    "global_only_fed_ldpo_win_rate": {
+      "mean": 0.4855,
+      "std": 0.0027
+    },
+    "split_personalized_edge_adapter_win_rate": {
+      "mean": 0.842,
+      "std": 0.0576
+    },
+    "per_cluster_personalized": {
+      "cluster_0": {
+        "mean": 0.842,
+        "std": 0.0797
+      },
+      "cluster_1": {
+        "mean": 0.8299,
+        "std": 0.0398
+      },
+      "cluster_2": {
+        "mean": 0.8542,
+        "std": 0.064
+      }
+    }
+  },
+  "exp8_4_wan_packet_loss_resilience": {
+    "gop_refresh_interval": 8,
+    "packet_loss_sweep": [
+      {
+        "packet_loss_pct": 0.0,
+        "encrypted_gop_psnr_db": 25.77
+      },
+      {
+        "packet_loss_pct": 1.0,
+        "encrypted_gop_psnr_db": 25.77
+      },
+      {
+        "packet_loss_pct": 5.0,
+        "encrypted_gop_psnr_db": 25.77
+      },
+      {
+        "packet_loss_pct": 10.0,
+        "encrypted_gop_psnr_db": 25.77
+      }
+    ]
+  },
+  "total_wall_seconds": 20.1
+}

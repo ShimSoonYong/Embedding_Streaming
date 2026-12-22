@@ -1,0 +1,48 @@
+# Secrets & tokens (NEVER commit!)
+.env
+.env.*
+*.token
+*hf_token*
+
+# Python & uv virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Offline model & benchmark caches (re-downloadable via scripts)
+data_cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.xml
+*.bin.lock
+
+# LaTeX build artifacts (keep .tex and final .pdf)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# Large intermediate per-question probability dumps (compact summaries are tracked)
+results/v4_memory_tiers/stage1_real_ram_lm_eval*.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

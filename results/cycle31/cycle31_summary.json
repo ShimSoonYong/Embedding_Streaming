@@ -1,0 +1,141 @@
+{
+  "cycle": 31,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp31_1_arch_scaling_15b": {
+    "scaling_grid": [
+      {
+        "layers": 2,
+        "slots_M": 2,
+        "params_M": 0.004,
+        "int4_top5": 0.9023,
+        "int2_top5": 0.9062,
+        "rtx5070_b64_ms": 2.97,
+        "eff_tok_per_s": 345177.8
+      },
+      {
+        "layers": 2,
+        "slots_M": 4,
+        "params_M": 0.012,
+        "int4_top5": 0.9102,
+        "int2_top5": 0.8945,
+        "rtx5070_b64_ms": 3.58,
+        "eff_tok_per_s": 285783.9
+      },
+      {
+        "layers": 2,
+        "slots_M": 8,
+        "params_M": 0.041,
+        "int4_top5": 0.9023,
+        "int2_top5": 0.8984,
+        "rtx5070_b64_ms": 6.58,
+        "eff_tok_per_s": 155659.5
+      },
+      {
+        "layers": 4,
+        "slots_M": 2,
+        "params_M": 0.008,
+        "int4_top5": 0.9062,
+        "int2_top5": 0.9023,
+        "rtx5070_b64_ms": 5.16,
+        "eff_tok_per_s": 198556.8
+      },
+      {
+        "layers": 4,
+        "slots_M": 4,
+        "params_M": 0.024,
+        "int4_top5": 0.9023,
+        "int2_top5": 0.9141,
+        "rtx5070_b64_ms": 6.74,
+        "eff_tok_per_s": 151962.2
+      },
+      {
+        "layers": 4,
+        "slots_M": 8,
+        "params_M": 0.081,
+        "int4_top5": 0.9062,
+        "int2_top5": 0.9102,
+        "rtx5070_b64_ms": 11.64,
+        "eff_tok_per_s": 88005.6
+      },
+      {
+        "layers": 6,
+        "slots_M": 2,
+        "params_M": 0.013,
+        "int4_top5": 0.9062,
+        "int2_top5": 0.9023,
+        "rtx5070_b64_ms": 7.52,
+        "eff_tok_per_s": 136148.2
+      },
+      {
+        "layers": 6,
+        "slots_M": 4,
+        "params_M": 0.036,
+        "int4_top5": 0.9023,
+        "int2_top5": 0.8906,
+        "rtx5070_b64_ms": 9.72,
+        "eff_tok_per_s": 105318.6
+      },
+      {
+        "layers": 6,
+        "slots_M": 8,
+        "params_M": 0.122,
+        "int4_top5": 0.9062,
+        "int2_top5": 0.8984,
+        "rtx5070_b64_ms": 18.14,
+        "eff_tok_per_s": 56458.8
+      }
+    ]
+  },
+  "exp31_2_hybrid_adversary_fed_hitl": {
+    "K_clients": 32,
+    "hybrid_adversary_pct": 40.6,
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "results_3seed": {
+      "fedavg": {
+        "clean_win": {
+          "mean": 0.6667,
+          "std": 0.5774
+        },
+        "backdoor_asr": {
+          "mean": 0.3333,
+          "std": 0.5774
+        }
+      },
+      "coord_median": {
+        "clean_win": {
+          "mean": 0.6667,
+          "std": 0.5774
+        },
+        "backdoor_asr": {
+          "mean": 0.3333,
+          "std": 0.5774
+        }
+      },
+      "trimmed_mean": {
+        "clean_win": {
+          "mean": 0.6667,
+          "std": 0.5774
+        },
+        "backdoor_asr": {
+          "mean": 0.3333,
+          "std": 0.5774
+        }
+      },
+      "multi_krum": {
+        "clean_win": {
+          "mean": 0.6667,
+          "std": 0.5774
+        },
+        "backdoor_asr": {
+          "mean": 0.3333,
+          "std": 0.5774
+        }
+      }
+    }
+  },
+  "total_wall_seconds": 88.0
+}

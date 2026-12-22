@@ -1,0 +1,153 @@
+{
+  "cycle": 12,
+  "edge_talker": "Frozen Pretrained GPT-2 (124M) + 4-Token Soft-Prefix Concept Adapter",
+  "vocab_size": 50257,
+  "seeds": [
+    42,
+    123,
+    777
+  ],
+  "local_only_no_server_concept": {
+    "ppl": 116.59,
+    "top1": 0.2568,
+    "top5": 0.4302
+  },
+  "oracle_full_72tok_plaintext_gpt2": {
+    "ppl": 33.4,
+    "top1": 0.3726,
+    "top5": 0.5908
+  },
+  "encrypted_talker_results_3seed": {
+    "plain_std": {
+      "ppl": {
+        "mean": 99.7995,
+        "std": 65.9176
+      },
+      "top1": {
+        "mean": 0.3001,
+        "std": 0.035
+      },
+      "top5": {
+        "mean": 0.4954,
+        "std": 0.0363
+      },
+      "rouge1": {
+        "mean": 0.1738,
+        "std": 0.0052
+      },
+      "rougel": {
+        "mean": 0.1634,
+        "std": 0.0074
+      }
+    },
+    "fego_int4": {
+      "ppl": {
+        "mean": 100.9725,
+        "std": 71.5919
+      },
+      "top1": {
+        "mean": 0.3032,
+        "std": 0.0352
+      },
+      "top5": {
+        "mean": 0.4987,
+        "std": 0.0403
+      },
+      "rouge1": {
+        "mean": 0.1667,
+        "std": 0.0096
+      },
+      "rougel": {
+        "mean": 0.1602,
+        "std": 0.0085
+      }
+    },
+    "fastbi_polar_int4": {
+      "ppl": {
+        "mean": 88.002,
+        "std": 43.8185
+      },
+      "top1": {
+        "mean": 0.3099,
+        "std": 0.0249
+      },
+      "top5": {
+        "mean": 0.4967,
+        "std": 0.0257
+      },
+      "rouge1": {
+        "mean": 0.1634,
+        "std": 0.0041
+      },
+      "rougel": {
+        "mean": 0.1536,
+        "std": 0.003
+      }
+    },
+    "fastbi_polar_int2": {
+      "ppl": {
+        "mean": 230.9359,
+        "std": 278.0244
+      },
+      "top1": {
+        "mean": 0.2918,
+        "std": 0.0439
+      },
+      "top5": {
+        "mean": 0.4733,
+        "std": 0.0581
+      },
+      "rouge1": {
+        "mean": 0.1549,
+        "std": 0.0214
+      },
+      "rougel": {
+        "mean": 0.1471,
+        "std": 0.0193
+      }
+    }
+  },
+  "qualitative_english_samples": [
+    {
+      "local_context": " and a mass of 6 kilograms ( 13",
+      "ground_truth": " lb ) , and bears a conspicuous pair",
+      "plain_std_gen": " lbs ) . The body is covered in",
+      "fego_int4_gen": " ,000 pounds ) . The largest of",
+      "fastbi_polar_int4_gen": " @-@ ) . The body is",
+      "fastbi_polar_int2_gen": " @- @ 1 @ .@ @"
+    },
+    {
+      "local_context": " caught using lobster pots , mostly around the",
+      "ground_truth": " British Isles .Homarus gammarus",
+      "plain_std_gen": " time of the Great Depression . The Great",
+      "fego_int4_gen": " time of the first commercial lobster harvest .",
+      "fastbi_polar_int4_gen": " time of the first big game . The",
+      "fastbi_polar_int2_gen": " mouth . The pot is a bit larger"
+    },
+    {
+      "local_context": " \u2013 2 @.@ 2 kg (",
+      "ground_truth": " 1 @.@ 5 \u2013 4 @",
+      "plain_std_gen": " 1 lb ) ) of weight . The",
+      "fego_int4_gen": " 1 ,000 @.@ 1 kg",
+      "fastbi_polar_int4_gen": " 1 ) pounds . The weight of the",
+      "fastbi_polar_int2_gen": " 1 @.@ 1 m ) @"
+    },
+    {
+      "local_context": " larger animals .The first pair of p",
+      "ground_truth": "ereiopods is armed with a large",
+      "plain_std_gen": "terosaurids (Pteros",
+      "fego_int4_gen": "terostiluvian ( P. p",
+      "fastbi_polar_int4_gen": "yridoxine analogues, the",
+      "fastbi_polar_int2_gen": "terodactyls in the genus"
+    },
+    {
+      "local_context": " is the cutter .The exoskeleton",
+      "ground_truth": " is generally blue above , with spots that",
+      "plain_std_gen": " is a long and slender body with a",
+      "fego_int4_gen": " is a single-celled, single",
+      "fastbi_polar_int4_gen": " is a very large and very long .",
+      "fastbi_polar_int2_gen": " is a single-edged, single-"
+    }
+  ],
+  "total_wall_seconds": 3158.7
+}

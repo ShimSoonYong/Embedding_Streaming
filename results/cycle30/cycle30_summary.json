@@ -1,0 +1,74 @@
+{
+  "cycle": 30,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "exp30_1_deployment_operating_modes": {
+    "operating_modes": [
+      {
+        "name": "Mode A: Standard Interactive",
+        "W": 8,
+        "bits": 4,
+        "sigma_coord": 0.0,
+        "qwen05b_wt2_top5": 0.8945,
+        "wire_bytes_per_tok": 16.72,
+        "rdp_eps_delta_1e5": null,
+        "key_rot_overhead_ms_per_concept": 0.0185
+      },
+      {
+        "name": "Mode B: Ultra-Bandwidth INT2",
+        "W": 8,
+        "bits": 2,
+        "sigma_coord": 0.0,
+        "qwen05b_wt2_top5": 0.8906,
+        "wire_bytes_per_tok": 7.25,
+        "rdp_eps_delta_1e5": null,
+        "key_rot_overhead_ms_per_concept": 0.0185
+      },
+      {
+        "name": "Mode C: Enterprise Clip-Free RDP",
+        "W": 8,
+        "bits": 4,
+        "sigma_coord": 0.177,
+        "qwen05b_wt2_top5": 0.8906,
+        "wire_bytes_per_tok": 16.74,
+        "rdp_eps_delta_1e5": 7.78,
+        "key_rot_overhead_ms_per_concept": 0.0185
+      },
+      {
+        "name": "Mode D: Max-Privacy Zero-MIA",
+        "W": 2,
+        "bits": 4,
+        "sigma_coord": 0.354,
+        "qwen05b_wt2_top5": 0.8906,
+        "wire_bytes_per_tok": 16.72,
+        "rdp_eps_delta_1e5": 1.76,
+        "key_rot_overhead_ms_per_concept": 0.074
+      }
+    ]
+  },
+  "exp30_2_3seed_cifar100": {
+    "seeds": [
+      42,
+      123,
+      777
+    ],
+    "cifar100_3seed": {
+      "plain_top1": {
+        "mean": 0.663,
+        "std": 0.0024
+      },
+      "fego_int4_top1": {
+        "mean": 0.6438,
+        "std": 0.0023
+      },
+      "fego_int4_top5": {
+        "mean": 0.8879,
+        "std": 0.0009
+      },
+      "fego_int3_top1": {
+        "mean": 0.6323,
+        "std": 0.0016
+      }
+    }
+  },
+  "total_wall_seconds": 689.8
+}

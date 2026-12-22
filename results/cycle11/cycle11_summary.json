@@ -1,0 +1,54 @@
+{
+  "cycle": 11,
+  "device": "cuda",
+  "exp11_1_polar_aware_scaling_law": {
+    "backbone": "Qwen/Qwen2.5-1.5B (d=1536)",
+    "scaling_law_sweep": [
+      {
+        "config": "C=32,M=4 (d=512)",
+        "C": 32,
+        "M": 4,
+        "latent_dim": 512,
+        "server_params": 24241,
+        "polar_aware_int4_top5": 0.8,
+        "polar_aware_int2_top5": 0.7781
+      },
+      {
+        "config": "C=32,M=8 (d=512)",
+        "C": 32,
+        "M": 8,
+        "latent_dim": 512,
+        "server_params": 81497,
+        "polar_aware_int4_top5": 0.7906,
+        "polar_aware_int2_top5": 0.775
+      },
+      {
+        "config": "C=48,M=8 (d=768)",
+        "C": 48,
+        "M": 8,
+        "latent_dim": 768,
+        "server_params": 81497,
+        "polar_aware_int4_top5": 0.8281,
+        "polar_aware_int2_top5": 0.7844
+      },
+      {
+        "config": "C=64,M=8 (d=1024)",
+        "C": 64,
+        "M": 8,
+        "latent_dim": 1024,
+        "server_params": 81497,
+        "polar_aware_int4_top5": 0.8344,
+        "polar_aware_int2_top5": 0.8156
+      }
+    ]
+  },
+  "exp11_2_upgraded_unified_3modality": {
+    "concurrent_users_per_mixed_batch": 48,
+    "distinct_bilateral_keys": 48,
+    "max_cross_modal_interference_err": 1.1e-05,
+    "unified_enc_int4_text_agnews_acc": 0.885,
+    "unified_enc_int4_vision_cifar10_acc": 0.8375,
+    "unified_enc_int4_audio_speech_acc": 0.9225
+  },
+  "total_wall_seconds": 1207.4
+}

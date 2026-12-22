@@ -1,0 +1,200 @@
+{
+  "timestamp": "2026-12-21 00:18:40",
+  "vision_codec_b1": {
+    "label": "VisionCODEC_B1_32x32",
+    "input_shape": [
+      1,
+      3,
+      32,
+      32
+    ],
+    "devices": {
+      "CPU": {
+        "status": "ok",
+        "compile_ms": 31.88,
+        "mean_ms": 0.1278,
+        "median_ms": 0.1158,
+        "p95_ms": 0.2017,
+        "throughput_ops_s": 7821.87
+      },
+      "NPU": {
+        "status": "ok",
+        "compile_ms": 176.59,
+        "mean_ms": 0.1773,
+        "median_ms": 0.1641,
+        "p95_ms": 0.246,
+        "throughput_ops_s": 5639.04
+      },
+      "GPU.0": {
+        "status": "ok",
+        "compile_ms": 1215.47,
+        "mean_ms": 0.1218,
+        "median_ms": 0.1208,
+        "p95_ms": 0.1362,
+        "throughput_ops_s": 8207.26
+      }
+    }
+  },
+  "vision_codec_b8_224": {
+    "label": "VisionCODEC_B8_224x224",
+    "input_shape": [
+      8,
+      3,
+      224,
+      224
+    ],
+    "devices": {
+      "CPU": {
+        "status": "ok",
+        "compile_ms": 31.95,
+        "mean_ms": 6.778,
+        "median_ms": 6.7094,
+        "p95_ms": 7.7298,
+        "throughput_ops_s": 147.54
+      },
+      "NPU": {
+        "status": "ok",
+        "compile_ms": 394.64,
+        "mean_ms": 2.2416,
+        "median_ms": 2.2416,
+        "p95_ms": 2.4222,
+        "throughput_ops_s": 446.12
+      },
+      "GPU.0": {
+        "status": "ok",
+        "compile_ms": 1186.38,
+        "mean_ms": 1.5774,
+        "median_ms": 1.5127,
+        "p95_ms": 1.9479,
+        "throughput_ops_s": 633.94
+      }
+    }
+  },
+  "text_concept_codec_b1": {
+    "label": "TextConceptCODEC_16chunks",
+    "input_shape": [
+      1,
+      16,
+      512
+    ],
+    "devices": {
+      "CPU": {
+        "status": "ok",
+        "compile_ms": 18.47,
+        "mean_ms": 0.1856,
+        "median_ms": 0.1721,
+        "p95_ms": 0.2647,
+        "throughput_ops_s": 5387.59
+      },
+      "NPU": {
+        "status": "ok",
+        "compile_ms": 151.26,
+        "mean_ms": 0.2048,
+        "median_ms": 0.1959,
+        "p95_ms": 0.2661,
+        "throughput_ops_s": 4883.17
+      },
+      "GPU.0": {
+        "status": "ok",
+        "compile_ms": 1104.84,
+        "mean_ms": 0.108,
+        "median_ms": 0.1107,
+        "p95_ms": 0.1269,
+        "throughput_ops_s": 9257.69
+      }
+    }
+  },
+  "ar_decode_1tok_proxy": {
+    "label": "AR_Decode_1tok_67M",
+    "input_shape": [
+      1,
+      1,
+      1024
+    ],
+    "devices": {
+      "CPU": {
+        "status": "ok",
+        "compile_ms": 72.45,
+        "mean_ms": 3.1605,
+        "median_ms": 2.9968,
+        "p95_ms": 3.644,
+        "throughput_ops_s": 316.4
+      },
+      "NPU": {
+        "status": "ok",
+        "compile_ms": 818.96,
+        "mean_ms": 2.5658,
+        "median_ms": 2.5632,
+        "p95_ms": 2.7219,
+        "throughput_ops_s": 389.75
+      },
+      "GPU.0": {
+        "status": "ok",
+        "compile_ms": 1157.3,
+        "mean_ms": 1.6774,
+        "median_ms": 1.627,
+        "p95_ms": 1.9461,
+        "throughput_ops_s": 596.17
+      }
+    }
+  },
+  "server_gpu_serving": {
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "jepa_params": 22074496,
+    "std_transformer_params": 18914304,
+    "tokens_per_concept": 16,
+    "context_tokens": 256,
+    "batch_sweep": [
+      {
+        "batch_size": 1,
+        "jepa_concept_step_ms": 16.946,
+        "std_same_len_step_ms": 1.112,
+        "equivariance_step_overhead_x": 15.24,
+        "jepa_effective_tok_per_s": 944.2,
+        "baseline_ar_16tok_ms": 13.741,
+        "baseline_ar_tok_per_s": 1164.4,
+        "effective_throughput_speedup": 0.81
+      },
+      {
+        "batch_size": 8,
+        "jepa_concept_step_ms": 14.535,
+        "std_same_len_step_ms": 1.465,
+        "equivariance_step_overhead_x": 9.92,
+        "jepa_effective_tok_per_s": 8806.5,
+        "baseline_ar_16tok_ms": 11.73,
+        "baseline_ar_tok_per_s": 10912.4,
+        "effective_throughput_speedup": 0.81
+      },
+      {
+        "batch_size": 32,
+        "jepa_concept_step_ms": 20.393,
+        "std_same_len_step_ms": 3.542,
+        "equivariance_step_overhead_x": 5.76,
+        "jepa_effective_tok_per_s": 25106.4,
+        "baseline_ar_16tok_ms": 54.38,
+        "baseline_ar_tok_per_s": 9415.2,
+        "effective_throughput_speedup": 2.67
+      },
+      {
+        "batch_size": 64,
+        "jepa_concept_step_ms": 42.654,
+        "std_same_len_step_ms": 6.13,
+        "equivariance_step_overhead_x": 6.96,
+        "jepa_effective_tok_per_s": 24007.0,
+        "baseline_ar_16tok_ms": 98.502,
+        "baseline_ar_tok_per_s": 10395.7,
+        "effective_throughput_speedup": 2.31
+      },
+      {
+        "batch_size": 128,
+        "jepa_concept_step_ms": 87.029,
+        "std_same_len_step_ms": 11.986,
+        "equivariance_step_overhead_x": 7.26,
+        "jepa_effective_tok_per_s": 23532.3,
+        "baseline_ar_16tok_ms": 181.592,
+        "baseline_ar_tok_per_s": 11278.0,
+        "effective_throughput_speedup": 2.09
+      }
+    ]
+  }
+}

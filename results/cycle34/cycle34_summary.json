@@ -1,0 +1,73 @@
+{
+  "cycle": 34,
+  "backbone": "Frozen 1.54B Qwen2.5-1.5B (151,936 Vocab)",
+  "seeds": [
+    42,
+    123,
+    777
+  ],
+  "local_only": {
+    "ppl": 47.41,
+    "top1": 0.3374,
+    "top5": 0.5703
+  },
+  "results_3seed": {
+    "plain_std": {
+      "ppl": {
+        "mean": 25.8042,
+        "std": 0.5601
+      },
+      "top1": {
+        "mean": 0.4062,
+        "std": 0.0034
+      },
+      "top5": {
+        "mean": 0.6447,
+        "std": 0.0031
+      }
+    },
+    "fego_int4": {
+      "ppl": {
+        "mean": 25.4234,
+        "std": 0.6211
+      },
+      "top1": {
+        "mean": 0.3958,
+        "std": 0.0057
+      },
+      "top5": {
+        "mean": 0.6447,
+        "std": 0.0037
+      }
+    },
+    "fastbi_polar_int4": {
+      "ppl": {
+        "mean": 25.5972,
+        "std": 0.498
+      },
+      "top1": {
+        "mean": 0.3949,
+        "std": 0.0032
+      },
+      "top5": {
+        "mean": 0.6476,
+        "std": 0.0044
+      }
+    },
+    "fastbi_polar_int2": {
+      "ppl": {
+        "mean": 25.9225,
+        "std": 0.5334
+      },
+      "top1": {
+        "mean": 0.3991,
+        "std": 0.001
+      },
+      "top5": {
+        "mean": 0.645,
+        "std": 0.001
+      }
+    }
+  },
+  "total_wall_seconds": 1135.5
+}
