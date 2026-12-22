@@ -11,6 +11,8 @@ jobs:
     name: Python 3.12 Unit, Theorem, CLI & Manuscript Audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      GIT_DEFAULT_HASH: sha256
 
     steps:
       - name: Checkout repository
